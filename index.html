@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Player Global - Estilo YouTube (Sem Login)</title>
+    <style>
+        :root {
+            --bg-principal: #0f0f0f;
+            --bg-secundario: #181818;
+            --bg-card: #212121;
+            --bg-hover: #2d2d2d;
+            --borda: #333333;
+            --texto: #ffffff;
+            --texto-sec: #aaaaaa;
+            --destaque: #ff5722;
+            --destaque-hover: #e64a19;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background-color: var(--bg-principal);
+            color: var(--texto);
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .app-container {
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Topo / Barra de Navegação */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            background-color: var(--bg-secundario);
+            border: 1px solid var(--borda);
+            border-radius: 14px;
+            padding: 12px 16px;
+        }
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        .logo-badge {
+            background-color: var(--destaque);
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .search-box {
+            flex: 1;
+            min-width: 240px;
+            display: flex;
+            gap: 8px;
+        }
+        .search-box input {
+            flex: 1;
+            padding: 11px 16px;
+            font-size: 15px;
+            background-color: #262626;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 999px;
+            outline: none;
+        }
+        .search-box input:focus {
+            border-color: var(--destaque);
+        }
+        .btn {
+            padding: 10px 16px;
+            font-size: 14px;
+            background-color: var(--destaque);
+            color: #fff;
+            border: none;
+            border-radius: 999px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s, border-color 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn:hover:not(:disabled) {
+            background-color: var(--destaque-hover);
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: default;
+        }
+        .btn-sec {
+            background-color: var(--bg-card);
+            border: 1px solid #444;
+            color: var(--texto);
+        }
+        .btn-sec:hover:not(:disabled) {
+            background-color: var(--bg-hover);
+            border-color: var(--destaque);
+            color: var(--destaque);
+        }
+        .btn-sec.ativo {
+            border-color: var(--destaque);
+            color: var(--destaque);
+        }
+        .user-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        .avatar-mini {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--destaque);
+            background-color: #333;
+        }
+
+        /* Abas de Navegação */
+        .nav-tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .nav-tab {
+            padding: 9px 16px;
+            border-radius: 10px;
+            background-color: var(--bg-secundario);
+            border: 1px solid var(--borda);
+            color: var(--texto-sec);
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .nav-tab:hover {
+            color: var(--texto);
+            border-color: #555;
+        }
+        .nav-tab.ativa {
+            background-color: var(--destaque);
+            border-color: var(--destaque);
+            color: #ffffff;
+        }
+
+        /* Seções / Telas */
+        .secao-tela {
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .secao-tela.visivel {
+            display: flex;
+        }
+
+        /* Painel de Recomendações */
+        .card-painel {
+            background-color: var(--bg-secundario);
+            border: 1px solid var(--borda);
+            border-radius: 14px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .painel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .painel-titulo {
+            font-size: 14px;
+            color: #cccccc;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .painel-filtros {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            background-color: var(--bg-card);
+            border: 1px solid #383838;
+            border-radius: 10px;
+            padding: 12px;
+        }
+        .painel-filtros.aberto {
+            display: flex;
+        }
+        .chips-filtros {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .chip-filtro {
+            padding: 6px 12px;
+            font-size: 13px;
+            border-radius: 999px;
+            background-color: #2b2b2b;
+            color: #dddddd;
+            border: 1px solid #444;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .chip-filtro:hover {
+            border-color: var(--destaque);
+        }
+        .chip-filtro.selecionado {
+            background-color: var(--destaque);
+            color: #ffffff;
+            border-color: var(--destaque);
+        }
+        .recomendacoes-scroll {
+            max-height: 225px;
+            overflow-y: auto;
+            padding-right: 4px;
+            transition: max-height 0.25s ease;
+        }
+        .card-painel.descompactada .recomendacoes-scroll {
+            max-height: 620px;
+        }
+        .videos-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        @media (max-width: 780px) {
+            .videos-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        .video-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--borda);
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        .video-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--destaque);
+        }
+        .video-thumb {
+            width: 100%;
+            aspect-ratio: 16/9;
+            object-fit: cover;
+            cursor: pointer;
+            background-color: #000;
+        }
+        .video-info {
+            padding: 9px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .video-titulo {
+            font-size: 13px;
+            color: #eeeeee;
+            font-weight: bold;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.3;
+            cursor: pointer;
+        }
+        .video-canal-link {
+            font-size: 12px;
+            color: var(--texto-sec);
+            cursor: pointer;
+            display: inline-block;
+        }
+        .video-canal-link:hover {
+            color: var(--destaque);
+            text-decoration: underline;
+        }
+
+        /* Resultados da Pesquisa com Capas + Canais */
+        .resultados-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .resultado-card-horizontal {
+            display: flex;
+            gap: 14px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--borda);
+            border-radius: 12px;
+            overflow: hidden;
+            padding: 10px;
+            align-items: flex-start;
+        }
+        .resultado-card-horizontal:hover {
+            border-color: var(--destaque);
+        }
+        .resultado-thumb-wrap {
+            width: 220px;
+            min-width: 220px;
+            aspect-ratio: 16/9;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            background-color: #000;
+        }
+        .resultado-thumb-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .resultado-canal-avatar {
+            width: 88px;
+            height: 88px;
+            min-width: 88px;
+            border-radius: 50%;
+            object-fit: cover;
+            cursor: pointer;
+            border: 2px solid var(--destaque);
+        }
+        @media (max-width: 600px) {
+            .resultado-card-horizontal {
+                flex-direction: column;
+            }
+            .resultado-thumb-wrap {
+                width: 100%;
+                min-width: 100%;
+            }
+        }
+
+        /* Área do Player + Interações */
+        .player-box {
+            position: relative;
+            width: 100%;
+            padding-bottom: 56.25%;
+            background-color: #000;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+        }
+        .player-box iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        .player-detalhes {
+            background-color: var(--bg-secundario);
+            border: 1px solid var(--borda);
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .player-titulo-atual {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 0;
+        }
+        .player-barra-acoes {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .canal-badge-player {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+        .botoes-interacao {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* Comentários */
+        .comentarios-box {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            border-top: 1px solid var(--borda);
+            padding-top: 14px;
+        }
+        .comentario-form {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .comentario-form input {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid #444;
+            background-color: #262626;
+            color: #fff;
+            font-size: 14px;
+        }
+        .comentario-item {
+            background-color: var(--bg-card);
+            border: 1px solid var(--borda);
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .comentario-autor {
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--destaque);
+        }
+        .comentario-texto {
+            font-size: 14px;
+            color: #eeeeee;
+            line-height: 1.4;
+        }
+
+        /* Tela de Perfil estilo YouTube ("Você") */
+        .perfil-header {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+            background-color: var(--bg-secundario);
+            border: 1px solid var(--borda);
+            border-radius: 16px;
+            padding: 20px;
+        }
+        .perfil-avatar-grande {
+            width: 86px;
+            height: 86px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--destaque);
+            background-color: #2a2a2a;
+        }
+        .perfil-dados {
+            flex: 1;
+            min-width: 200px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .perfil-nome {
+            font-size: 22px;
+            font-weight: bold;
+        }
+        .perfil-meta {
+            font-size: 13px;
+            color: var(--texto-sec);
+        }
+        .editar-perfil-box {
+            display: none;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+        .editar-perfil-box.aberto {
+            display: flex;
+        }
+        .editar-perfil-box input {
+            flex: 1;
+            min-width: 180px;
+            padding: 9px 12px;
+            border-radius: 10px;
+            border: 1px solid #444;
+            background-color: #262626;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        /* Página do Canal */
+        .canal-banner {
+            width: 100%;
+            height: 130px;
+            object-fit: cover;
+            border-radius: 12px;
+            background-color: #252525;
+        }
+
+        .status-aviso {
+            font-size: 13px;
+            color: var(--texto-sec);
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Barra Superior -->
+    <div class="topbar">
+        <div class="logo-area" onclick="mudarAba('inicio')">
+            <span class="logo-badge">&#9654; PlayTube</span>
+            <span>Global</span>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="campoBusca" placeholder="Pesquise vídeos, canais ou cole o link..." onkeypress="checarEnter(event)">
+            <button class="btn" onclick="buscarNoYouTube()">Pesquisar</button>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-sec" id="btnGoogleLogin" onclick="event.stopPropagation();entrarGoogle()">Entrar com Google</button><button type="button" class="btn btn-sec" id="btnLogout" style="display:none" onclick="event.stopPropagation();sairConta()">Sair</button><span id="statusConta" class="status-aviso">Navegação disponível sem login; faça login para sincronizar seus dados.</span><div class="user-controls" onclick="mudarAba('perfil')" title="Abrir seu perfil">
+            <img id="avatarTopo" class="avatar-mini" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><rect width='100%' height='100%' fill='%23ff5722'/><text x='50%' y='58%' font-size='28' fill='%23fff' text-anchor='middle' font-family='Arial'>V</text></svg>" alt="Perfil">
+            <span id="nomeTopo" style="font-size: 13px; font-weight: bold;">Você</span>
+        </div></div>
+    </div>
+
+    <!-- Abas Principais -->
+    <div class="nav-tabs">
+        <button type="button" class="nav-tab ativa" id="tab-inicio" onclick="mudarAba('inicio')">Início e Player</button>
+        <button type="button" class="nav-tab" id="tab-pesquisa" onclick="mudarAba('pesquisa')">Resultados da Pesquisa</button>
+        <button type="button" class="nav-tab" id="tab-canal" onclick="mudarAba('canal')">Canal</button>
+        <button type="button" class="nav-tab" id="tab-biblioteca" onclick="mudarAba('biblioteca')">Biblioteca</button>
+        <button type="button" class="nav-tab" id="tab-perfil" onclick="mudarAba('perfil')">Você (Perfil)</button>
+    </div>
+
+    <!-- TELA 1: INÍCIO + RECOMENDAÇÕES + PLAYER -->
+    <div class="secao-tela visivel" id="tela-inicio">
+        <!-- Recomendações -->
+        <div class="card-painel" id="secaoRecomendacoes">
+            <div class="painel-header">
+                <div class="painel-titulo" id="tituloRecomendacoes">Recomendados para assistir</div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-sec" id="btnFiltros" onclick="alternarPainelFiltros()">&#9776; Filtros</button>
+                    <button type="button" class="btn btn-sec" id="btnCompactar" onclick="alternarCompactacao()">Descompactar</button>
+                </div>
+            </div>
+
+            <div class="painel-filtros" id="painelFiltros">
+                <div style="display: flex; justify-content: space-between; font-size: 12px; color: #aaa; flex-wrap: wrap; gap: 8px;">
+                    <span>Selecione um ou mais filtros de temas:</span>
+                    <span id="statusFiltroAtual">Filtro: Sem filtro</span>
+                </div>
+                <div class="chips-filtros">
+                    <button type="button" class="chip-filtro selecionado" id="chipSemFiltro" onclick="limparFiltros()">Sem filtro</button>
+                    <button type="button" class="chip-filtro" data-tema="música" onclick="toggleFiltro(this)">Música</button>
+                    <button type="button" class="chip-filtro" data-tema="games" onclick="toggleFiltro(this)">Games</button>
+                    <button type="button" class="chip-filtro" data-tema="humor" onclick="toggleFiltro(this)">Humor</button>
+                    <button type="button" class="chip-filtro" data-tema="esportes" onclick="toggleFiltro(this)">Esportes</button>
+                    <button type="button" class="chip-filtro" data-tema="tecnologia" onclick="toggleFiltro(this)">Tecnologia</button>
+                    <button type="button" class="chip-filtro" data-tema="ciência" onclick="toggleFiltro(this)">Ciência</button>
+                    <button type="button" class="chip-filtro" data-tema="animação" onclick="toggleFiltro(this)">Animação</button>
+                    <button type="button" class="chip-filtro" data-tema="notícias" onclick="toggleFiltro(this)">Notícias</button>
+                </div>
+            </div>
+
+            <div class="recomendacoes-scroll" id="scrollRecomendacoes" onscroll="checarScrollRecomendacoes()">
+                <div class="videos-grid" id="gridRecomendacoes">
+                    <div class="status-aviso">Carregando recomendações...</div>
+                </div>
+                <div style="display: flex; justify-content: center; padding-top: 12px;" id="footerRecomendacoes">
+                    <button type="button" class="btn btn-sec" id="btnMaisRec" onclick="carregarRecomendacoes(true)">Carregar mais</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Player -->
+        <div class="player-box" id="playerArea">
+            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #aaaaaa; font-size: 16px; text-align: center; width: 80%;">
+                Escolha um vídeo recomendado ou pesquise acima para assistir
+            </div>
+        </div>
+
+        <!-- Detalhes, Like/Dislike, Salvar na Biblioteca e Comentários -->
+        <div class="player-detalhes" id="playerDetalhes" style="display: none;">
+            <h2 class="player-titulo-atual" id="tituloVideoAtual">Título do vídeo</h2>
+
+            <div class="player-barra-acoes">
+                <div class="canal-badge-player" id="canalBadgePlayer" onclick="abrirCanalAtual()">
+                    <strong id="nomeCanalAtual" style="color: #ff5722;">Canal</strong>
+                    <span class="status-aviso">(Ver canal)</span>
+                </div>
+
+                <div class="botoes-interacao">
+                    <button type="button" class="btn btn-sec" id="btnLike" onclick="avaliarVideo('like')">&#128077; Gostei</button>
+                    <button type="button" class="btn btn-sec" id="btnDislike" onclick="avaliarVideo('dislike')">&#128078; Não gostei</button>
+                    <button type="button" class="btn btn-sec" id="btnSalvarBib" onclick="salvarNaBiblioteca()">&#128278; Salvar na Biblioteca</button>
+                </div>
+            </div>
+
+            <!-- Comentários -->
+            <div class="comentarios-box">
+                <div class="painel-titulo">Comentários do PlayTube</div><div class="status-aviso">Comentários e avaliações são salvos apenas neste app; não são publicados no YouTube.</div>
+                <div class="comentario-form">
+                    <input type="text" id="inputComentario" placeholder="Adicione um comentário...">
+                    <button type="button" class="btn" onclick="enviarComentario()">Comentar</button>
+                </div>
+                <div id="listaComentarios" style="display: flex; flex-direction: column; gap: 8px;">
+                    <div class="status-aviso">Abra um vídeo para carregar os comentários.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TELA 2: RESULTADOS DA PESQUISA (COM CAPAS E CANAIS) -->
+    <div class="secao-tela" id="tela-pesquisa">
+        <div class="card-painel">
+            <div class="painel-header">
+                <div class="painel-titulo" id="tituloResultadosPesquisa">Resultados da Pesquisa</div>
+                <button type="button" class="btn btn-sec" onclick="mudarAba('inicio')">Voltar ao Player</button>
+            </div>
+            <div class="resultados-grid" id="gridResultadosPesquisa">
+                <div class="status-aviso">Faça uma pesquisa na barra acima para ver vídeos com capas e canais.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TELA 3: PÁGINA DO CANAL -->
+    <div class="secao-tela" id="tela-canal">
+        <div class="card-painel" id="conteudoCanal">
+            <div class="status-aviso">Clique no nome de qualquer canal em um vídeo ou pesquisa para abrir a página dele aqui.</div>
+        </div>
+    </div>
+
+    <!-- TELA 4: BIBLIOTECA -->
+    <div class="secao-tela" id="tela-biblioteca">
+        <div class="card-painel">
+            <div class="painel-header">
+                <div class="painel-titulo">Vídeos Salvos (Assistir mais tarde)</div>
+                <button type="button" class="btn btn-sec" onclick="limparSalvos()">Limpar salvos</button>
+            </div>
+            <div class="videos-grid" id="gridSalvos"></div>
+        </div>
+
+        <div class="card-painel">
+            <div class="painel-header">
+                <div class="painel-titulo">Histórico de Reprodução</div>
+                <button type="button" class="btn btn-sec" onclick="limparHistorico()">Limpar histórico</button>
+            </div>
+            <div class="videos-grid" id="gridHistorico"></div>
+        </div>
+    </div>
+
+    <!-- TELA 5: VOCÊ (PERFIL LOCAL ESTILO YOUTUBE) -->
+    <div class="secao-tela" id="tela-perfil">
+        <div class="perfil-header">
+            <img id="perfilAvatarGrande" class="perfil-avatar-grande" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='100%' height='100%' fill='%23ff5722'/><text x='50%' y='58%' font-size='48' fill='%23fff' text-anchor='middle' font-family='Arial'>V</text></svg>" alt="Avatar">
+            <div class="perfil-dados">
+                <div class="perfil-nome" id="perfilNome">Você</div>
+                <div class="perfil-meta" id="perfilHandle">@voce • Sincronizado na sua conta PlayTube</div>
+                <div class="perfil-meta" id="perfilStats">0 inscritos • 0 vídeos salvos</div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px;">
+                    <button type="button" class="btn btn-sec" onclick="alternarEditarPerfil()">Editar nome e avatar</button>
+                    <button type="button" class="btn btn-sec" onclick="mudarAba('biblioteca')">Abrir Biblioteca</button>
+                </div>
+                <div class="editar-perfil-box" id="boxEditarPerfil">
+                    <input type="text" id="inputNomePerfil" placeholder="Seu nome ou apelido">
+                    <input type="text" id="inputAvatarPerfil" placeholder="Link de imagem para avatar (opcional)">
+                    <button type="button" class="btn" onclick="salvarPerfilLocal()">Salvar perfil</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-painel">
+            <div class="painel-header">
+                <div class="painel-titulo">Seus Canais Inscritos</div>
+            </div>
+            <div class="videos-grid" id="gridInscricoes">
+                <div class="status-aviso">Nenhuma inscrição salva ainda.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+    // Chave da API do YouTube oficial mantida intacta
+    const YOUTUBE_API_KEY = "AIzaSyBHKAXYXoQ_Bu1PUAySq9yTTa_m-8n7AGo";
+
+    let nextPageTokenRec = "";
+    let carregandoRec = false;
+    let descompactado = false;
+    let filtrosAtivos = [];
+    let idsJaAdicionados = new Set();
+
+    let videoAtual = null;
+    let canalAtualId = null;
+    let canalAtualTitulo = "";
+
+    // Dados do app são privados por usuário no Firestore; nenhum armazenamento local do navegador é usado.
+    const estadoVazio = () => ({ perfil: {nome:"Você",handle:"@voce",avatar:""}, inscricoes:[], salvos:[], historico:[], avaliacoes:{}, comentarios:{} });
+    let dadosConta = estadoVazio(), usuarioAtual = null, dadosCarregados = false, versaoConta = 0, filaSalvar = Promise.resolve();
+    let perfilLocal = dadosConta.perfil;
+    window.onload = function() {
+        if (!window.firebase || !window.firebaseConfigReady) {
+            document.getElementById("statusConta").innerText = "Login indisponível: configure firebase-config.js. Player e pesquisa continuam funcionando.";
+        } else inicializarFirebase();
+        atualizarInterfacePerfil(); renderizarBiblioteca(); renderizarInscricoes(); carregarRecomendacoes(false);
+    };
+
+    function exigirConta() {
+        if (!usuarioAtual || !dadosCarregados) { alert("Faça login com Google e aguarde a sincronização para salvar alterações. Seus dados não foram descartados."); return false; }
+        return true;
+    }
+    function salvarDadosConta() {
+        if (!usuarioAtual || !dadosCarregados || !window.firebaseDb) return Promise.reject(new Error("Conta ainda não está carregada"));
+        const uid=usuarioAtual.uid, v=versaoConta, copia=JSON.parse(JSON.stringify(dadosConta));
+        const operacao=filaSalvar.then(async()=>{ if(!usuarioAtual || usuarioAtual.uid!==uid || !dadosCarregados || v!==versaoConta) throw new Error("A conta mudou antes de salvar; faça a ação novamente."); await firebaseDb.collection("users").doc(uid).set({data:copia,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}); if(usuarioAtual && usuarioAtual.uid===uid) document.getElementById("statusConta").innerText="Alterações salvas na sua conta."; });
+        // A promessa retornada continua rejeitada para quem chamou, mas a cauda usada
+        // pela próxima gravação se recupera e mantém a serialização.
+        filaSalvar=operacao.catch(err=>{ document.getElementById("statusConta").innerText="Falha ao salvar. Seus dados permanecem nesta sessão; tente novamente."; console.error("Falha Firestore",err); });
+        return operacao;
+    }
+    function inicializarFirebase() {
+        try {
+            firebase.initializeApp(firebaseConfig);
+            window.firebaseDb=firebase.firestore();
+            // Persistência em memória evita gravar sessão no navegador; pode pedir login após recarga.
+            firebase.auth().setPersistence(firebase.auth.Auth.Persistence.NONE).catch(e=>console.warn("Persistência de sessão indisponível",e));
+            firebase.auth().onAuthStateChanged(async user=>{
+                const ticket=++versaoConta; usuarioAtual=user||null; dadosCarregados=false; dadosConta=estadoVazio(); perfilLocal=dadosConta.perfil;
+                document.getElementById("btnGoogleLogin").style.display=user?"none":"inline-flex"; document.getElementById("btnLogout").style.display=user?"inline-flex":"none";
+                document.getElementById("statusConta").innerText=user?"Carregando seus dados com segurança...":"Navegação disponível sem login; faça login para sincronizar seus dados.";
+                atualizarInterfacePerfil(); renderizarBiblioteca(); renderizarInscricoes();
+                if(!user){ renderizarInscricoes(); return; }
+                try {
+                    const ref=await firebaseDb.collection("users").doc(user.uid).get();
+                    if(ticket!==versaoConta || !usuarioAtual || usuarioAtual.uid!==user.uid) return;
+                    const remoto=ref.exists && ref.data() && ref.data().data;
+                    if(remoto && typeof remoto==="object") dadosConta=Object.assign(estadoVazio(),remoto);
+                    perfilLocal=dadosConta.perfil||estadoVazio().perfil; dadosCarregados=true;
+                    document.getElementById("statusConta").innerText="Dados sincronizados na sua conta PlayTube.";
+                    atualizarInterfacePerfil(); renderizarBiblioteca(); renderizarInscricoes(); if(videoAtual){atualizarBotoesAvaliacao();carregarComentariosVideo(videoAtual.id);}
+                } catch(err){ if(ticket===versaoConta) document.getElementById("statusConta").innerText="Não foi possível carregar seus dados. Nada foi sobrescrito; verifique a conexão/regras e recarregue."; console.error(err); }
+            });
+        } catch(err){ document.getElementById("statusConta").innerText="Falha ao inicializar Firebase. Player segue disponível."; console.error(err); }
+    }
+    async function entrarGoogle(){
+        if(!window.firebase || !window.firebaseConfigReady){alert("Configure firebase-config.js antes de entrar.");return;}
+        try { const provider=new firebase.auth.GoogleAuthProvider(); await firebase.auth().signInWithPopup(provider); }
+        catch(e){ if(e.code==="auth/popup-closed-by-user") return; document.getElementById("statusConta").innerText="Não foi possível entrar: "+(e.message||e.code); }
+    }
+    async function sairConta(){ try{ await firebase.auth().signOut(); }catch(e){document.getElementById("statusConta").innerText="Não foi possível sair da conta.";} }
+
+    function alternarEditarPerfil() {
+        if(!exigirConta()) return;
+        document.getElementById("inputNomePerfil").value=perfilLocal.nome||"Você"; document.getElementById("inputAvatarPerfil").value=perfilLocal.avatar||"";
+        document.getElementById("boxEditarPerfil").classList.toggle("aberto");
+    }
+    async function salvarPerfilLocal() {
+        if(!exigirConta()) return;
+        const nomeDigitado=document.getElementById("inputNomePerfil").value.trim()||"Você", avatarDigitado=document.getElementById("inputAvatarPerfil").value.trim();
+        if(avatarDigitado && !/^https:\/\//i.test(avatarDigitado)){alert("O avatar deve usar um endereço HTTPS.");return;}
+        perfilLocal={nome:nomeDigitado,handle:"@"+nomeDigitado.toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,15)||"@voce",avatar:avatarDigitado}; dadosConta.perfil=perfilLocal;
+        try{await salvarDadosConta(); document.getElementById("boxEditarPerfil").classList.remove("aberto"); atualizarInterfacePerfil();}catch(e){}
+    }
+    function atualizarInterfacePerfil() {
+        const inscricoes=dadosConta.inscricoes||[], salvos=dadosConta.salvos||[];
+        document.getElementById("nomeTopo").innerText=perfilLocal.nome; document.getElementById("perfilNome").innerText=perfilLocal.nome;
+        document.getElementById("perfilHandle").innerText=`${perfilLocal.handle} • ${usuarioAtual?"Perfil sincronizado na sua conta":"Entre para sincronizar seu perfil"}`;
+        document.getElementById("perfilStats").innerText=`${inscricoes.length} inscritos • ${salvos.length} vídeos salvos`;
+        const avatarTopo=document.getElementById("avatarTopo"), avatarGrande=document.getElementById("perfilAvatarGrande");
+        avatarTopo.src=perfilLocal.avatar||avatarTopo.dataset.avatarPadrao||(avatarTopo.dataset.avatarPadrao=avatarTopo.getAttribute("src"));
+        avatarGrande.src=perfilLocal.avatar||avatarGrande.dataset.avatarPadrao||(avatarGrande.dataset.avatarPadrao=avatarGrande.getAttribute("src"));
+    }
+
+    /* ================= NAVEGAÇÃO ENTRE ABAS ================= */
+    function mudarAba(nomeAba) {
+        document.querySelectorAll(".secao-tela").forEach(el => el.classList.remove("visivel"));
+        document.querySelectorAll(".nav-tab").forEach(el => el.classList.remove("ativa"));
+
+        const tela = document.getElementById("tela-" + nomeAba);
+        const tab = document.getElementById("tab-" + nomeAba);
+        if (tela) tela.classList.add("visivel");
+        if (tab) tab.classList.add("ativa");
+
+        if (nomeAba === "biblioteca") renderizarBiblioteca();
+        if (nomeAba === "perfil") {
+            atualizarInterfacePerfil();
+            renderizarInscricoes();
+        }
+    }
+
+    /* ================= FILTROS & COMPACTAR / DESCOMPACTAR ================= */
+    function alternarPainelFiltros() {
+        const painel = document.getElementById("painelFiltros");
+        const btn = document.getElementById("btnFiltros");
+        painel.classList.toggle("aberto");
+        btn.classList.toggle("ativo", painel.classList.contains("aberto") || filtrosAtivos.length > 0);
+    }
+
+    function atualizarVisualFiltros() {
+        const chipSemFiltro = document.getElementById("chipSemFiltro");
+        const status = document.getElementById("statusFiltroAtual");
+        const titulo = document.getElementById("tituloRecomendacoes");
+        const btnFiltros = document.getElementById("btnFiltros");
+
+        if (filtrosAtivos.length === 0) {
+            chipSemFiltro.classList.add("selecionado");
+            status.innerText = "Filtro: Sem filtro";
+            titulo.innerText = "Recomendados para assistir";
+            btnFiltros.classList.remove("ativo");
+        } else {
+            chipSemFiltro.classList.remove("selecionado");
+            const nomes = filtrosAtivos.map(t => t.charAt(0).toUpperCase() + t.slice(1)).join(", ");
+            status.innerText = "Filtros: " + nomes;
+            titulo.innerText = "Recomendados • " + nomes;
+            btnFiltros.classList.add("ativo");
+        }
+    }
+
+    function limparFiltros() {
+        filtrosAtivos = [];
+        document.querySelectorAll(".chip-filtro[data-tema]").forEach(el => el.classList.remove("selecionado"));
+        atualizarVisualFiltros();
+        carregarRecomendacoes(false);
+    }
+
+    function toggleFiltro(botaoChip) {
+        const tema = botaoChip.getAttribute("data-tema");
+        const index = filtrosAtivos.indexOf(tema);
+        if (index >= 0) {
+            filtrosAtivos.splice(index, 1);
+            botaoChip.classList.remove("selecionado");
+        } else {
+            filtrosAtivos.push(tema);
+            botaoChip.classList.add("selecionado");
+        }
+        atualizarVisualFiltros();
+        carregarRecomendacoes(false);
+    }
+
+    function alternarCompactacao() {
+        const secao = document.getElementById("secaoRecomendacoes");
+        const botao = document.getElementById("btnCompactar");
+        descompactado = !descompactado;
+
+        if (descompactado) {
+            secao.classList.add("descompactada");
+            botao.innerText = "Compactar";
+            if (nextPageTokenRec) carregarRecomendacoes(true);
+        } else {
+            secao.classList.remove("descompactada");
+            botao.innerText = "Descompactar";
+            document.getElementById("scrollRecomendacoes").scrollTop = 0;
+        }
+    }
+
+    function checarScrollRecomendacoes() {
+        const scrollBox = document.getElementById("scrollRecomendacoes");
+        if (carregandoRec || !nextPageTokenRec) return;
+        if (scrollBox.scrollTop + scrollBox.clientHeight >= scrollBox.scrollHeight - 40) {
+            carregarRecomendacoes(true);
+        }
+    }
+
+    function montarUrlRecomendacoes(isMais) {
+        const qtd = descompactado ? 12 : 4;
+        let url = "";
+        if (filtrosAtivos.length === 0) {
+            url = `https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&regionCode=BR&maxResults=${qtd}&key=${YOUTUBE_API_KEY}`;
+        } else {
+            const consulta = filtrosAtivos.join(" | ");
+            url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&regionCode=BR&q=${encodeURIComponent(consulta)}&maxResults=${qtd}&key=${YOUTUBE_API_KEY}`;
+        }
+        if (isMais && nextPageTokenRec) {
+            url += `&pageToken=${encodeURIComponent(nextPageTokenRec)}`;
+        }
+        return url;
+    }
+
+    async function carregarRecomendacoes(isMais) {
+        if (carregandoRec) return;
+        carregandoRec = true;
+
+        const grid = document.getElementById("gridRecomendacoes");
+        const btnMais = document.getElementById("btnMaisRec");
+
+        if (!isMais) {
+            nextPageTokenRec = "";
+            idsJaAdicionados.clear();
+            grid.innerHTML = `<div class="status-aviso">Carregando recomendações...</div>`;
+        }
+
+        if (btnMais) {
+            btnMais.disabled = true;
+            btnMais.innerText = "Carregando...";
+        }
+
+        try {
+            const resposta = await fetch(montarUrlRecomendacoes(isMais));
+            const dados = await resposta.json();
+
+            if (dados.error) {
+                if (!isMais) grid.innerHTML = `<div class="status-aviso">Erro da API: ${dados.error.message}</div>`;
+                if (btnMais) {
+                    btnMais.disabled = false;
+                    btnMais.innerText = "Tentar novamente";
+                }
+                carregandoRec = false;
+                return;
+            }
+
+            if (!isMais) grid.innerHTML = "";
+            nextPageTokenRec = dados.nextPageToken || "";
+
+            if (dados.items && dados.items.length > 0) {
+                dados.items.forEach(item => {
+                    const idVideo = typeof item.id === "string" ? item.id : (item.id && item.id.videoId);
+                    if (!idVideo || idsJaAdicionados.has(idVideo)) return;
+                    idsJaAdicionados.add(idVideo);
+
+                    const thumb = (item.snippet.thumbnails && item.snippet.thumbnails.medium && item.snippet.thumbnails.medium.url) ||
+                                  (item.snippet.thumbnails && item.snippet.thumbnails.default && item.snippet.thumbnails.default.url) || "";
+
+                    const card = criarCardVideoGrade({
+                        id: idVideo,
+                        titulo: item.snippet.title,
+                        thumb: thumb,
+                        canalId: item.snippet.channelId,
+                        canalTitulo: item.snippet.channelTitle
+                    }, true);
+
+                    grid.appendChild(card);
+                });
+
+                if (btnMais) {
+                    btnMais.disabled = !nextPageTokenRec;
+                    btnMais.innerText = nextPageTokenRec ? "Carregar mais" : "Fim das recomendações";
+                }
+            } else if (!isMais) {
+                grid.innerHTML = `<div class="status-aviso">Nenhuma recomendação encontrada.</div>`;
+            }
+        } catch (erro) {
+            if (!isMais) grid.innerHTML = `<div class="status-aviso">Erro ao carregar recomendações.</div>`;
+            if (btnMais) {
+                btnMais.disabled = false;
+                btnMais.innerText = "Tentar novamente";
+            }
+        } finally {
+            carregandoRec = false;
+        }
+    }
+
+    function criarCardVideoGrade(videoObj, viaBarraPesquisa) {
+        const card = document.createElement("div");
+        card.className = "video-card";
+        card.innerHTML = `
+            <img class="video-thumb" src="${videoObj.thumb}" alt="${videoObj.titulo}">
+            <div class="video-info">
+                <div class="video-titulo">${videoObj.titulo}</div>
+                <div class="video-canal-link">${videoObj.canalTitulo || "Canal"}</div>
+            </div>
+        `;
+
+        const abrir = () => {
+            if (viaBarraPesquisa) {
+                document.getElementById("campoBusca").value = `https://www.youtube.com/watch?v=${videoObj.id}`;
+                buscarNoYouTube();
+            } else {
+                selecionarVideoParaTocar(videoObj);
+            }
+        };
+
+        card.querySelector(".video-thumb").onclick = abrir;
+        card.querySelector(".video-titulo").onclick = abrir;
+        card.querySelector(".video-canal-link").onclick = (e) => {
+            e.stopPropagation();
+            if (videoObj.canalId) abrirPaginaCanal(videoObj.canalId);
+        };
+
+        return card;
+    }
+
+    /* ================= PESQUISA COM CAPAS + CANAIS ================= */
+    function checarEnter(e) {
+        if (e.key === "Enter") buscarNoYouTube();
+    }
+
+    function extrairIdDireto(texto) {
+        if (texto.includes("youtubekids.com/watch?v=")) return texto.split("watch?v=")[1].split("&")[0];
+        if (texto.includes("youtu.be/")) return texto.split("youtu.be/")[1].split("?")[0];
+        if (texto.includes("watch?v=")) return texto.split("watch?v=")[1].split("&")[0];
+        if (texto.includes("embed/")) return texto.split("embed/")[1].split("?")[0];
+        if (texto.length === 11 && !texto.includes(" ")) return texto;
+        return null;
+    }
+
+    async function buscarNoYouTube() {
+        const entrada = document.getElementById("campoBusca").value.trim();
+        if (!entrada) {
+            alert("Digite o nome de um vídeo, canal ou cole um link!");
+            return;
+        }
+
+        const videoIdDireto = extrairIdDireto(entrada);
+        if (videoIdDireto) {
+            carregarDetalhesETocar(videoIdDireto);
+            return;
+        }
+
+        mudarAba("pesquisa");
+        const grid = document.getElementById("gridResultadosPesquisa");
+        document.getElementById("tituloResultadosPesquisa").innerText = `Resultados para: "${entrada}"`;
+        grid.innerHTML = `<div class="status-aviso">Pesquisando vídeos e canais...</div>`;
+
+        const urlAPI = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video,channel&q=${encodeURIComponent(entrada)}&maxResults=15&order=relevance&key=${YOUTUBE_API_KEY}`;
+
+        try {
+            const resp = await fetch(urlAPI);
+            const dados = await resp.json();
+
+            if (dados.error) {
+                grid.innerHTML = `<div class="status-aviso">Erro na API: ${dados.error.message}</div>`;
+                return;
+            }
+
+            if (dados.items && dados.items.length > 0) {
+                grid.innerHTML = "";
+
+                dados.items.forEach(item => {
+                    const tipo = item.id.kind;
+                    const thumb = (item.snippet.thumbnails && item.snippet.thumbnails.medium && item.snippet.thumbnails.medium.url) ||
+                                  (item.snippet.thumbnails && item.snippet.thumbnails.default && item.snippet.thumbnails.default.url) || "";
+
+                    const row = document.createElement("div");
+                    row.className = "resultado-card-horizontal";
+
+                    if (tipo === "youtube#channel") {
+                        const cid = item.id.channelId;
+                        row.innerHTML = `
+                            <img class="resultado-canal-avatar" src="${thumb}" alt="${item.snippet.title}">
+                            <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+                                <div style="font-size: 16px; font-weight: bold; color: #ff5722; cursor: pointer;">${item.snippet.title} (Canal)</div>
+                                <div style="font-size: 13px; color: #bbb;">${item.snippet.description || "Clique para abrir o canal e ver os vídeos."}</div>
+                                <div>
+                                    <button type="button" class="btn btn-sec" onclick="abrirPaginaCanal('${cid}')">Abrir Canal</button>
+                                </div>
+                            </div>
+                        `;
+                        row.querySelector("img").onclick = () => abrirPaginaCanal(cid);
+                        row.querySelector("div > div").onclick = () => abrirPaginaCanal(cid);
+                    } else if (tipo === "youtube#video") {
+                        const vid = item.id.videoId;
+                        const cid = item.snippet.channelId;
+                        const videoObj = {
+                            id: vid,
+                            titulo: item.snippet.title,
+                            thumb: thumb,
+                            canalId: cid,
+                            canalTitulo: item.snippet.channelTitle
+                        };
+
+                        row.innerHTML = `
+                            <div class="resultado-thumb-wrap">
+                                <img src="${thumb}" alt="${item.snippet.title}">
+                            </div>
+                            <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+                                <div class="video-titulo" style="font-size: 16px;">${item.snippet.title}</div>
+                                <div class="video-canal-link" style="font-size: 13px;">Canal: ${item.snippet.channelTitle}</div>
+                                <div style="font-size: 12px; color: #999;">${item.snippet.description || ""}</div>
+                            </div>
+                        `;
+
+                        row.querySelector(".resultado-thumb-wrap").onclick = () => selecionarVideoParaTocar(videoObj);
+                        row.querySelector(".video-titulo").onclick = () => selecionarVideoParaTocar(videoObj);
+                        row.querySelector(".video-canal-link").onclick = () => abrirPaginaCanal(cid);
+                    }
+
+                    grid.appendChild(row);
+                });
+            } else {
+                grid.innerHTML = `<div class="status-aviso">Nenhum resultado encontrado.</div>`;
+            }
+        } catch (erro) {
+            grid.innerHTML = `<div class="status-aviso">Falha de conexão ao pesquisar na API.</div>`;
+        }
+    }
+
+    /* ================= PÁGINA DO CANAL ================= */
+    function abrirCanalAtual() {
+        if (canalAtualId) abrirPaginaCanal(canalAtualId);
+    }
+
+    async function abrirPaginaCanal(channelId) {
+        mudarAba("canal");
+        const container = document.getElementById("conteudoCanal");
+        container.innerHTML = `<div class="status-aviso">Carregando dados e vídeos do canal...</div>`;
+
+        try {
+            const respCanal = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,brandingSettings&id=${channelId}&key=${YOUTUBE_API_KEY}`);
+            const dadosCanal = await respCanal.json();
+
+            if (!dadosCanal.items || dadosCanal.items.length === 0) {
+                container.innerHTML = `<div class="status-aviso">Canal não encontrado.</div>`;
+                return;
+            }
+
+            const canal = dadosCanal.items[0];
+            const nome = canal.snippet.title;
+            const desc = canal.snippet.description || "";
+            const avatar = (canal.snippet.thumbnails && canal.snippet.thumbnails.medium && canal.snippet.thumbnails.medium.url) || "";
+            const banner = (canal.brandingSettings && canal.brandingSettings.image && canal.brandingSettings.image.bannerExternalUrl) || "";
+            const inscritos = canal.statistics.subscriberCount || "0";
+
+            const inscritoJa = verificarSeInscrito(channelId);
+
+            container.innerHTML = `
+                ${banner ? `<img class="canal-banner" src="${banner}" alt="Banner">` : ""}
+                <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+                    <img class="perfil-avatar-grande" src="${avatar}" alt="${nome}">
+                    <div style="flex: 1; min-width: 200px;">
+                        <h2 style="margin: 0 0 4px 0;">${nome}</h2>
+                        <div class="status-aviso">${inscritos} inscritos</div>
+                        <div style="font-size: 13px; color: #ccc; margin-top: 6px; max-height: 54px; overflow: hidden;">${desc}</div>
+                    </div>
+                    <button type="button" class="btn ${inscritoJa ? "btn-sec ativo" : ""}" id="btnInscreverCanal" onclick="alternarInscricao('${channelId}', '${nome.replace(/'/g, "\\'")}', '${avatar}')">
+                        ${inscritoJa ? "Inscrito &#10003;" : "Inscrever-se"}
+                    </button>
+                </div>
+                <div class="painel-titulo" style="margin-top: 8px;">Vídeos deste canal</div>
+                <div class="videos-grid" id="gridVideosDoCanal">
+                    <div class="status-aviso">Carregando vídeos do canal...</div>
+                </div>
+            `;
+
+            const respVideos = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channelId}&type=video&order=date&maxResults=12&key=${YOUTUBE_API_KEY}`);
+            const dadosVideos = await respVideos.json();
+            const gridVideos = document.getElementById("gridVideosDoCanal");
+
+            if (dadosVideos.items && dadosVideos.items.length > 0) {
+                gridVideos.innerHTML = "";
+                dadosVideos.items.forEach(v => {
+                    const thumb = (v.snippet.thumbnails && v.snippet.thumbnails.medium && v.snippet.thumbnails.medium.url) || "";
+                    gridVideos.appendChild(criarCardVideoGrade({
+                        id: v.id.videoId,
+                        titulo: v.snippet.title,
+                        thumb: thumb,
+                        canalId: channelId,
+                        canalTitulo: nome
+                    }));
+                });
+            } else {
+                gridVideos.innerHTML = `<div class="status-aviso">Nenhum vídeo encontrado neste canal.</div>`;
+            }
+        } catch (e) {
+            container.innerHTML = `<div class="status-aviso">Erro ao carregar o canal.</div>`;
+        }
+    }
+
+    function verificarSeInscrito(channelId) {
+        return (dadosConta.inscricoes||[]).some(c => c.id === channelId);
+    }
+
+    async function alternarInscricao(channelId, titulo, thumb) {
+        if(!exigirConta()) return;
+        let lista = dadosConta.inscricoes;
+        const idx = lista.findIndex(c => c.id === channelId);
+        const btn = document.getElementById("btnInscreverCanal");
+
+        if (idx >= 0) {
+            lista.splice(idx, 1);
+            if (btn) {
+                btn.className = "btn";
+                btn.innerHTML = "Inscrever-se";
+            }
+        } else {
+            lista.unshift({ id: channelId, titulo: titulo, thumb: thumb });
+            if (btn) {
+                btn.className = "btn btn-sec ativo";
+                btn.innerHTML = "Inscrito &#10003;";
+            }
+        }
+
+        dadosConta.inscricoes=lista; try{await salvarDadosConta();}catch(e){return;}
+        renderizarInscricoes();
+        atualizarInterfacePerfil();
+    }
+
+    function renderizarInscricoes() {
+        const grid = document.getElementById("gridInscricoes");
+        const lista = dadosConta.inscricoes || [];
+        if (lista.length === 0) {
+            grid.innerHTML = `<div class="status-aviso">Nenhuma inscrição salva ainda.</div>`;
+            return;
+        }
+        grid.innerHTML = "";
+        lista.forEach(canal => {
+            const card = document.createElement("div");
+            card.className = "video-card";
+            card.style.alignItems = "center";
+            card.style.padding = "12px";
+            card.style.textAlign = "center";
+            card.style.cursor = "pointer";
+            card.innerHTML = `
+                <img class="avatar-mini" style="width: 60px; height: 60px;" src="${canal.thumb}" alt="${canal.titulo}">
+                <div class="video-titulo" style="margin-top: 8px;">${canal.titulo}</div>
+            `;
+            card.onclick = () => abrirPaginaCanal(canal.id);
+            grid.appendChild(card);
+        });
+    }
+
+    /* ================= PLAYER, LIKE/DISLIKE, COMENTÁRIOS E BIBLIOTECA ================= */
+    async function carregarDetalhesETocar(videoId) {
+        try {
+            const resp = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${YOUTUBE_API_KEY}`);
+            const dados = await resp.json();
+            if (dados.items && dados.items.length > 0) {
+                const v = dados.items[0];
+                const thumb = (v.snippet.thumbnails && v.snippet.thumbnails.medium && v.snippet.thumbnails.medium.url) || "";
+                selecionarVideoParaTocar({
+                    id: videoId,
+                    titulo: v.snippet.title,
+                    thumb: thumb,
+                    canalId: v.snippet.channelId,
+                    canalTitulo: v.snippet.channelTitle
+                });
+                return;
+            }
+        } catch (e) {}
+
+        selecionarVideoParaTocar({
+            id: videoId,
+            titulo: "Vídeo do YouTube (" + videoId + ")",
+            thumb: `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
+            canalId: "",
+            canalTitulo: "YouTube"
+        });
+    }
+
+    function selecionarVideoParaTocar(videoObj) {
+        videoAtual = videoObj;
+        canalAtualId = videoObj.canalId || "";
+        canalAtualTitulo = videoObj.canalTitulo || "Canal";
+
+        mudarAba("inicio");
+
+        const area = document.getElementById("playerArea");
+        area.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoObj.id}?autoplay=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+
+        document.getElementById("playerDetalhes").style.display = "flex";
+        document.getElementById("tituloVideoAtual").innerText = videoObj.titulo;
+        document.getElementById("nomeCanalAtual").innerText = canalAtualTitulo;
+
+        adicionarAoHistorico(videoObj);
+        atualizarBotoesAvaliacao();
+        carregarComentariosVideo(videoObj.id);
+    }
+
+    function atualizarBotoesAvaliacao() {
+        if (!videoAtual) return;
+        const avaliacoes = dadosConta.avaliacoes || {};
+        const voto = avaliacoes[videoAtual.id] || "none";
+        document.getElementById("btnLike").classList.toggle("ativo", voto === "like");
+        document.getElementById("btnDislike").classList.toggle("ativo", voto === "dislike");
+    }
+
+    async function avaliarVideo(tipo) {
+        if (!videoAtual) return; if(!exigirConta()) return;
+        const avaliacoes = dadosConta.avaliacoes || {};
+        const novoVoto = avaliacoes[videoAtual.id] === tipo ? "none" : tipo;
+        avaliacoes[videoAtual.id] = novoVoto;
+        dadosConta.avaliacoes=avaliacoes; try{await salvarDadosConta();}catch(e){}
+        atualizarBotoesAvaliacao();
+    }
+
+    async function carregarComentariosVideo(videoId) {
+        const listaEl = document.getElementById("listaComentarios");
+        listaEl.innerHTML = `<div class="status-aviso">Carregando comentários...</div>`;
+
+        const meusComentarios = (dadosConta.comentarios||{})[videoId] || [];
+
+        let comentariosAPI = [];
+        try {
+            const resp = await fetch(`https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&videoId=${videoId}&maxResults=10&key=${YOUTUBE_API_KEY}`);
+            const dados = await resp.json();
+            if (dados.items) {
+                comentariosAPI = dados.items.map(item => {
+                    const top = item.snippet.topLevelComment.snippet;
+                    return {
+                        autor: top.authorDisplayName,
+                        texto: top.textOriginal
+                    };
+                });
+            }
+        } catch (e) {}
+
+        const todos = [...meusComentarios, ...comentariosAPI];
+        if (todos.length === 0) {
+            listaEl.innerHTML = `<div class="status-aviso">Nenhum comentário ainda. Seja o primeiro a comentar!</div>`;
+            return;
+        }
+
+        listaEl.innerHTML = "";
+        todos.forEach(c => {
+            const div = document.createElement("div");
+            div.className = "comentario-item";
+            div.innerHTML = `
+                <div class="comentario-autor">${c.autor}</div>
+                <div class="comentario-texto"></div>
+            `;
+            div.querySelector(".comentario-texto").innerText = c.texto;
+            listaEl.appendChild(div);
+        });
+    }
+
+    async function enviarComentario() {
+        if (!videoAtual) return; if(!exigirConta()) return;
+        const input = document.getElementById("inputComentario");
+        const texto = input.value.trim();
+        if (!texto) return;
+
+        const autorNome = perfilLocal.nome || "Você";
+
+        const locais=dadosConta.comentarios||(dadosConta.comentarios={});
+        if (!locais[videoAtual.id]) locais[videoAtual.id] = [];
+        locais[videoAtual.id].unshift({ autor: autorNome, texto: texto, criadoEm: Date.now() });
+        try{await salvarDadosConta(); input.value=""; carregarComentariosVideo(videoAtual.id);}catch(e){input.value=texto;}
+    }
+
+    /* ================= BIBLIOTECA (HISTÓRICO E SALVOS NO FIRESTORE) ================= */
+    async function adicionarAoHistorico(videoObj) {
+        if(!usuarioAtual || !dadosCarregados) return;
+        let hist = dadosConta.historico || [];
+        hist = hist.filter(v => v.id !== videoObj.id);
+        hist.unshift(videoObj);
+        if (hist.length > 30) hist.pop();
+        dadosConta.historico=hist; salvarDadosConta().catch(()=>{});
+    }
+
+    async function salvarNaBiblioteca() {
+        if (!videoAtual) return; if(!exigirConta()) return;
+        let salvos = dadosConta.salvos || [];
+        if (!salvos.some(v => v.id === videoAtual.id)) {
+            salvos.unshift(videoAtual);
+            dadosConta.salvos=salvos; try{await salvarDadosConta(); atualizarInterfacePerfil(); alert("Vídeo salvo na sua Biblioteca PlayTube.");}catch(e){return;}
+        } else {
+            alert("Esse vídeo já está na sua Biblioteca.");
+        }
+        renderizarBiblioteca();
+    }
+
+    async function limparHistorico() {
+        if(!exigirConta() || !confirm("Limpar seu histórico sincronizado?")) return;
+        dadosConta.historico=[]; try{await salvarDadosConta();renderizarBiblioteca();}catch(e){}
+    }
+
+    async function limparSalvos() {
+        if(!exigirConta() || !confirm("Limpar seus vídeos salvos?")) return;
+        dadosConta.salvos=[]; try{await salvarDadosConta(); atualizarInterfacePerfil();renderizarBiblioteca();}catch(e){}
+    }
+
+    function renderizarBiblioteca() {
+        const gridSalvos = document.getElementById("gridSalvos");
+        const gridHist = document.getElementById("gridHistorico");
+
+        const salvos = dadosConta.salvos || [];
+        const hist = dadosConta.historico || [];
+
+        if (salvos.length === 0) {
+            gridSalvos.innerHTML = `<div class="status-aviso">Nenhum vídeo salvo ainda. Clique em "Salvar na Biblioteca" abaixo de qualquer vídeo.</div>`;
+        } else {
+            gridSalvos.innerHTML = "";
+            salvos.forEach(v => gridSalvos.appendChild(criarCardVideoGrade(v)));
+        }
+
+        if (hist.length === 0) {
+            gridHist.innerHTML = `<div class="status-aviso">Seu histórico está vazio.</div>`;
+        } else {
+            gridHist.innerHTML = "";
+            hist.forEach(v => gridHist.appendChild(criarCardVideoGrade(v)));
+        }
+    }
+</script>
+
+</body>
+</html>
