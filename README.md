@@ -16,4 +16,4 @@ A sessão do Firebase Auth fica apenas em memória, sem `localStorage` do aplica
 
 ## Segurança e teste
 
-O projeto preserva o processamento original de dados da API, incluindo conteúdo incorporado ao HTML; revise e proteja a renderização de conteúdo externo antes de disponibilizá-lo publicamente. A chave da API YouTube é visível no navegador, como no original: restrinja suas origens e APIs no projeto Google Cloud que administra essa chave, sem modificar outros projetos sem autorização.
+Os valores externos da API do YouTube são tratados como texto ao serem inseridos no HTML. A chave da API YouTube é visível no navegador, como no original: restrinja suas origens e APIs no projeto Google Cloud que administra essa chave, sem modificar outros projetos sem autorização.

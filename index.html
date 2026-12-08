@@ -697,6 +697,13 @@
     // Chave da API do YouTube oficial mantida intacta
     const YOUTUBE_API_KEY = "AIzaSyBHKAXYXoQ_Bu1PUAySq9yTTa_m-8n7AGo";
 
+    // Valores externos são texto, nunca marcação HTML ou código de eventos.
+    function escaparHTML(valor) {
+        return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[caractere]);
+    }
+
     let nextPageTokenRec = "";
     let carregandoRec = false;
     let descompactado = false;
@@ -912,7 +919,7 @@
             const dados = await resposta.json();
 
             if (dados.error) {
-                if (!isMais) grid.innerHTML = `<div class="status-aviso">Erro da API: ${dados.error.message}</div>`;
+                if (!isMais) grid.innerHTML = `<div class="status-aviso">Erro da API: ${escaparHTML(dados.error.message)}</div>`;
                 if (btnMais) {
                     btnMais.disabled = false;
                     btnMais.innerText = "Tentar novamente";
@@ -966,10 +973,10 @@
         const card = document.createElement("div");
         card.className = "video-card";
         card.innerHTML = `
-            <img class="video-thumb" src="${videoObj.thumb}" alt="${videoObj.titulo}">
+            <img class="video-thumb" src="${escaparHTML(videoObj.thumb)}" alt="${escaparHTML(videoObj.titulo)}">
             <div class="video-info">
-                <div class="video-titulo">${videoObj.titulo}</div>
-                <div class="video-canal-link">${videoObj.canalTitulo || "Canal"}</div>
+                <div class="video-titulo">${escaparHTML(videoObj.titulo)}</div>
+                <div class="video-canal-link">${escaparHTML(videoObj.canalTitulo || "Canal")}</div>
             </div>
         `;
 
@@ -1031,7 +1038,7 @@
             const dados = await resp.json();
 
             if (dados.error) {
-                grid.innerHTML = `<div class="status-aviso">Erro na API: ${dados.error.message}</div>`;
+                grid.innerHTML = `<div class="status-aviso">Erro na API: ${escaparHTML(dados.error.message)}</div>`;
                 return;
             }
 
@@ -1049,17 +1056,18 @@
                     if (tipo === "youtube#channel") {
                         const cid = item.id.channelId;
                         row.innerHTML = `
-                            <img class="resultado-canal-avatar" src="${thumb}" alt="${item.snippet.title}">
+                            <img class="resultado-canal-avatar" src="${escaparHTML(thumb)}" alt="${escaparHTML(item.snippet.title)}">
                             <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
-                                <div style="font-size: 16px; font-weight: bold; color: #ff5722; cursor: pointer;">${item.snippet.title} (Canal)</div>
-                                <div style="font-size: 13px; color: #bbb;">${item.snippet.description || "Clique para abrir o canal e ver os vídeos."}</div>
+                                <div style="font-size: 16px; font-weight: bold; color: #ff5722; cursor: pointer;">${escaparHTML(item.snippet.title)} (Canal)</div>
+                                <div style="font-size: 13px; color: #bbb;">${escaparHTML(item.snippet.description || "Clique para abrir o canal e ver os vídeos.")}</div>
                                 <div>
-                                    <button type="button" class="btn btn-sec" onclick="abrirPaginaCanal('${cid}')">Abrir Canal</button>
+                                    <button type="button" class="btn btn-sec">Abrir Canal</button>
                                 </div>
                             </div>
                         `;
                         row.querySelector("img").onclick = () => abrirPaginaCanal(cid);
                         row.querySelector("div > div").onclick = () => abrirPaginaCanal(cid);
+                        row.querySelector("button").onclick = () => abrirPaginaCanal(cid);
                     } else if (tipo === "youtube#video") {
                         const vid = item.id.videoId;
                         const cid = item.snippet.channelId;
@@ -1073,12 +1081,12 @@
 
                         row.innerHTML = `
                             <div class="resultado-thumb-wrap">
-                                <img src="${thumb}" alt="${item.snippet.title}">
+                                <img src="${escaparHTML(thumb)}" alt="${escaparHTML(item.snippet.title)}">
                             </div>
                             <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
-                                <div class="video-titulo" style="font-size: 16px;">${item.snippet.title}</div>
-                                <div class="video-canal-link" style="font-size: 13px;">Canal: ${item.snippet.channelTitle}</div>
-                                <div style="font-size: 12px; color: #999;">${item.snippet.description || ""}</div>
+                                <div class="video-titulo" style="font-size: 16px;">${escaparHTML(item.snippet.title)}</div>
+                                <div class="video-canal-link" style="font-size: 13px;">Canal: ${escaparHTML(item.snippet.channelTitle)}</div>
+                                <div style="font-size: 12px; color: #999;">${escaparHTML(item.snippet.description || "")}</div>
                             </div>
                         `;
 
@@ -1126,15 +1134,15 @@
             const inscritoJa = verificarSeInscrito(channelId);
 
             container.innerHTML = `
-                ${banner ? `<img class="canal-banner" src="${banner}" alt="Banner">` : ""}
+                ${banner ? `<img class="canal-banner" src="${escaparHTML(banner)}" alt="Banner">` : ""}
                 <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
-                    <img class="perfil-avatar-grande" src="${avatar}" alt="${nome}">
+                    <img class="perfil-avatar-grande" src="${escaparHTML(avatar)}" alt="${escaparHTML(nome)}">
                     <div style="flex: 1; min-width: 200px;">
-                        <h2 style="margin: 0 0 4px 0;">${nome}</h2>
-                        <div class="status-aviso">${inscritos} inscritos</div>
-                        <div style="font-size: 13px; color: #ccc; margin-top: 6px; max-height: 54px; overflow: hidden;">${desc}</div>
+                        <h2 style="margin: 0 0 4px 0;">${escaparHTML(nome)}</h2>
+                        <div class="status-aviso">${escaparHTML(inscritos)} inscritos</div>
+                        <div style="font-size: 13px; color: #ccc; margin-top: 6px; max-height: 54px; overflow: hidden;">${escaparHTML(desc)}</div>
                     </div>
-                    <button type="button" class="btn ${inscritoJa ? "btn-sec ativo" : ""}" id="btnInscreverCanal" onclick="alternarInscricao('${channelId}', '${nome.replace(/'/g, "\\'")}', '${avatar}')">
+                    <button type="button" class="btn ${inscritoJa ? "btn-sec ativo" : ""}" id="btnInscreverCanal">
                         ${inscritoJa ? "Inscrito &#10003;" : "Inscrever-se"}
                     </button>
                 </div>
@@ -1144,6 +1152,7 @@
                 </div>
             `;
 
+            document.getElementById("btnInscreverCanal").onclick = () => alternarInscricao(channelId, nome, avatar);
             const respVideos = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channelId}&type=video&order=date&maxResults=12&key=${YOUTUBE_API_KEY}`);
             const dadosVideos = await respVideos.json();
             const gridVideos = document.getElementById("gridVideosDoCanal");
@@ -1213,8 +1222,8 @@
             card.style.textAlign = "center";
             card.style.cursor = "pointer";
             card.innerHTML = `
-                <img class="avatar-mini" style="width: 60px; height: 60px;" src="${canal.thumb}" alt="${canal.titulo}">
-                <div class="video-titulo" style="margin-top: 8px;">${canal.titulo}</div>
+                <img class="avatar-mini" style="width: 60px; height: 60px;" src="${escaparHTML(canal.thumb)}" alt="${escaparHTML(canal.titulo)}">
+                <div class="video-titulo" style="margin-top: 8px;">${escaparHTML(canal.titulo)}</div>
             `;
             card.onclick = () => abrirPaginaCanal(canal.id);
             grid.appendChild(card);
@@ -1257,7 +1266,7 @@
         mudarAba("inicio");
 
         const area = document.getElementById("playerArea");
-        area.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoObj.id}?autoplay=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+        area.innerHTML = `<iframe src="https://www.youtube.com/embed/${escaparHTML(videoObj.id)}?autoplay=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
 
         document.getElementById("playerDetalhes").style.display = "flex";
         document.getElementById("tituloVideoAtual").innerText = videoObj.titulo;
@@ -1317,7 +1326,7 @@
             const div = document.createElement("div");
             div.className = "comentario-item";
             div.innerHTML = `
-                <div class="comentario-autor">${c.autor}</div>
+                <div class="comentario-autor">${escaparHTML(c.autor)}</div>
                 <div class="comentario-texto"></div>
             `;
             div.querySelector(".comentario-texto").innerText = c.texto;
