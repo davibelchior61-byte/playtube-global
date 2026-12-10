@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de Privacidade do PlayTube Global</title>
+  <style>
+    body { font-family: Arial, sans-serif; line-height: 1.6; max-width: 760px; margin: 0 auto; padding: 24px 18px 48px; color: #222; background: #fff; }
+    h1, h2 { line-height: 1.25; }
+    h2 { margin-top: 2em; }
+    a { color: #0755a3; }
+  </style>
+</head>
+<body>
+<main>
+<h1>Política de Privacidade do PlayTube Global</h1>
+<p><strong>Responsável:</strong> Davi Belchior<br>
+<strong>País:</strong> Brasil<br>
+<strong>Contato para assuntos de privacidade:</strong> davibelchior61@gmail.com<br>
+<strong>Última atualização:</strong> 10 de dezembro de 2026</p>
+
+<h2>1. Sobre o PlayTube Global</h2>
+<p>O PlayTube Global é um aplicativo web para pesquisar e reproduzir vídeos do YouTube e organizar informações dentro do próprio PlayTube. O site é hospedado no GitHub Pages.</p>
+<p>Esta política descreve o comportamento do código atualmente publicado. O código pode mudar; se forem acrescentados recursos que tratem dados de outra forma, esta política deverá ser revisada antes de esses recursos serem disponibilizados.</p>
+
+<h2>2. Dados tratados pelo PlayTube</h2>
+<p><strong>Pesquisa, vídeos e canais.</strong> Quando alguém pesquisa vídeos ou canais, o termo digitado é enviado aos serviços do YouTube usados pelo aplicativo. O PlayTube também solicita dados públicos de vídeos e canais, como identificadores, títulos, nomes, descrições e imagens. Para reproduzir um vídeo, carrega o player incorporado do YouTube. Ao abrir um vídeo, pode solicitar à API do YouTube até dez comentários públicos para exibi-los no aplicativo. Esses comentários públicos são exibidos junto aos comentários escritos no PlayTube; o código não os grava no perfil da pessoa.</p>
+<p>A navegação, pesquisa e reprodução estão disponíveis sem login. As solicitações necessárias a esses recursos podem ocorrer mesmo sem uma conta PlayTube conectada.</p>
+<p><strong>Login.</strong> O login é opcional e usa uma conta Google por meio do Firebase Authentication. O código usa o identificador UID do Firebase para localizar os dados da conta no Firestore. O código do PlayTube não copia o e-mail Google para o documento de dados do PlayTube. A autenticação e os dados da conta usados pelo Firebase são tratados também segundo as práticas do Google e do Firebase.</p>
+<p>A sessão de login é configurada para persistir entre visitas pelo Firebase Authentication. O código do aplicativo não usa <code>localStorage</code> ou <code>sessionStorage</code> para guardar a biblioteca e os demais dados descritos abaixo.</p>
+<p><strong>Perfil e dados do PlayTube.</strong> Quando a pessoa está conectada, o aplicativo pode guardar no Firestore:</p>
+<ul>
+<li>nome, identificador de perfil e endereço HTTPS de imagem escolhidos no PlayTube;</li>
+<li>inscrições feitas <strong>dentro do PlayTube</strong>, com identificador, nome e imagem do canal;</li>
+<li>vídeos adicionados a “Assistir mais tarde”, com informações usadas para identificá-los e exibi-los;</li>
+<li>histórico de reprodução do PlayTube, limitado pelo código aos 30 vídeos mais recentes;</li>
+<li>avaliações locais de vídeos;</li>
+<li>comentários escritos no PlayTube, incluindo o texto, o nome exibido e a data de criação.</li>
+</ul>
+<p>“Local” ou “no PlayTube” significa que essas ações pertencem à biblioteca do aplicativo; não significa que os dados fiquem apenas no aparelho. Quando a pessoa está conectada, o aplicativo grava esses dados no Firestore, associados ao documento correspondente ao UID Firebase. As regras de acesso efetivamente configuradas no Firestore não foram verificadas para esta política; a estrutura do código, por si só, não comprova o isolamento nem as permissões aplicadas pelo serviço.</p>
+<p>O perfil mostrado no PlayTube é editável no próprio aplicativo. Ele não é o perfil nem o canal do YouTube. O código permite informar um endereço HTTPS para a imagem do avatar; o navegador carrega a imagem do endereço escolhido.</p>
+
+<h2>3. Ações no PlayTube e relação com o YouTube</h2>
+<p>Na versão atualmente publicada, “Salvar”, o histórico, as avaliações, os comentários e as inscrições descritos acima são recursos do PlayTube. O código não os envia à conta YouTube da pessoa. A inscrição no PlayTube não inscreve a pessoa no YouTube, e as avaliações locais não são avaliações registradas pelo YouTube. Os comentários escritos no PlayTube não são publicados no YouTube.</p>
+<p>O PlayTube não acessa o histórico de exibição da conta YouTube nem a lista oficial “Assistir mais tarde”. O histórico e a lista “Assistir mais tarde” disponíveis no aplicativo são mantidos pelo PlayTube; não são uma cópia nem uma sincronização dessas listas do YouTube.</p>
+<p>O código publicado não solicita o escopo OAuth <code>youtube.force-ssl</code>, não obtém o perfil ou o canal privado de uma conta YouTube e não publica avaliações, comentários ou inscrições em nome da pessoa.</p>
+
+<h2>4. Armazenamento, exclusão e retenção</h2>
+<p>Os dados da conta PlayTube descritos nesta política são enviados ao Firebase Firestore. O código grava os dados sob o documento associado ao UID Firebase. A sessão de autenticação persistente é gerenciada pelo Firebase Authentication. O código não define quanto tempo os provedores mantêm os dados, seus registros técnicos, cópias de segurança ou outros dados de serviço.</p>
+<p>O aplicativo oferece controles para remover vídeos de “Assistir mais tarde”, limpar toda essa lista e limpar o histórico do PlayTube. O perfil pode ser editado, e as inscrições e avaliações locais podem ser alteradas no aplicativo. Sair da conta encerra a sessão, mas o código não apaga os dados do Firestore. O código publicado não oferece uma função para excluir a conta ou todos os dados associados a ela, nem uma função para apagar comentários individuais.</p>
+<p><strong>Lacuna de retenção e exclusão:</strong> o código não define um prazo geral de retenção nem um processo ou prazo para atender solicitações de exclusão. Também não informa por quanto tempo Firebase, Google, YouTube ou GitHub mantêm dados ou registros relacionados aos seus serviços. Essas práticas não são estabelecidas por esta política e precisam ser confirmadas com as configurações e documentações dos respectivos provedores. O contato indicado nesta política não implica um processo ou prazo de resposta já definido pelo código.</p>
+
+<h2>5. Serviços de terceiros</h2>
+<p>O código atualmente publicado utiliza:</p>
+<ul>
+<li>Firebase Authentication para o login e Firebase Firestore para os dados da conta PlayTube;</li>
+<li>serviços da API do YouTube para pesquisa e consulta de dados públicos de vídeos, canais e comentários;</li>
+<li>o player incorporado do YouTube para reproduzir vídeos;</li>
+<li>GitHub Pages para hospedar o site;</li>
+<li>o serviço externo do endereço informado pela pessoa para carregar uma imagem de avatar, caso ela informe uma.</li>
+</ul>
+<p>Esses serviços podem tratar dados conforme suas próprias práticas. O código do PlayTube não permite determinar quais dados técnicos cada provedor registra, por quanto tempo os mantém ou como os utiliza. Consulte também a <a href="https://policies.google.com/privacy">Política de Privacidade do Google</a>, os <a href="https://www.youtube.com/t/terms">Termos de Serviço do YouTube</a> e as <a href="https://developers.google.com/youtube/terms/developer-policies">Políticas para Desenvolvedores dos Serviços de API do YouTube</a>.</p>
+
+<h2>6. Contato</h2>
+<p>Para assuntos de privacidade relacionados ao PlayTube Global, o responsável informado é Davi Belchior, no Brasil. Contato: <strong>davibelchior61@gmail.com</strong>.</p>
+</main>
+</body>
+</html>
