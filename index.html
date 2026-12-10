@@ -124,6 +124,10 @@
             border-color: var(--destaque);
             color: var(--destaque);
         }
+        #btnExcluirSalvos[hidden],
+        #btnCancelarSelecaoSalvos[hidden] {
+            display: none;
+        }
         .user-controls {
             display: flex;
             align-items: center;
@@ -265,6 +269,28 @@
         .video-card:hover {
             transform: translateY(-2px);
             border-color: var(--destaque);
+        }
+        .video-card.assistir-mais-tarde {
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: pan-y;
+        }
+        .video-card.salvo-selecionado {
+            border-color: var(--destaque);
+            outline: 2px solid var(--destaque);
+            outline-offset: -2px;
+        }
+        .video-card.salvo-selecionado .video-thumb {
+            opacity: 0.68;
+        }
+        .video-card.salvo-selecionado .video-info::after {
+            content: "✓ Selecionado";
+            display: block;
+            color: var(--destaque);
+            font-size: 12px;
+            font-weight: bold;
+            margin-top: 5px;
         }
         .video-thumb {
             width: 100%;
@@ -606,7 +632,7 @@
                 <div class="botoes-interacao">
                     <button type="button" class="btn btn-sec" id="btnLike" onclick="avaliarVideo('like')">&#128077; Gostei</button>
                     <button type="button" class="btn btn-sec" id="btnDislike" onclick="avaliarVideo('dislike')">&#128078; Não gostei</button>
-                    <button type="button" class="btn btn-sec" id="btnSalvarBib" onclick="salvarNaBiblioteca()">&#128278; Salvar na Biblioteca</button>
+                    <button type="button" class="btn btn-sec" id="btnSalvarBib" onclick="salvarNaBiblioteca()">&#128278; Salvar em Assistir mais tarde</button>
                 </div>
             </div>
 
@@ -649,7 +675,12 @@
         <div class="card-painel">
             <div class="painel-header">
                 <div class="painel-titulo">Vídeos Salvos (Assistir mais tarde)</div>
-                <button type="button" class="btn btn-sec" onclick="limparSalvos()">Limpar salvos</button>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                    <span class="status-aviso" id="statusSelecaoSalvos" aria-live="polite" hidden></span>
+                    <button type="button" class="btn btn-sec" id="btnExcluirSalvos" onclick="excluirSelecionadosSalvos()" hidden>Excluir</button>
+                    <button type="button" class="btn btn-sec" id="btnCancelarSelecaoSalvos" onclick="cancelarSelecaoSalvos()" hidden>Cancelar seleção</button>
+                    <button type="button" class="btn btn-sec" id="btnLimparTudoSalvos" onclick="limparSalvos()">Limpar tudo</button>
+                </div>
             </div>
             <div class="videos-grid" id="gridSalvos"></div>
         </div>
@@ -718,6 +749,7 @@
     let videoAtual = null;
     let canalAtualId = null;
     let canalAtualTitulo = "";
+    let idsSalvosSelecionados = new Set();
 
     // Dados do app são privados por usuário no Firestore; nenhum armazenamento local do navegador é usado.
     const estadoVazio = () => ({ perfil: {nome:"Você",handle:"@voce",avatar:""}, inscricoes:[], salvos:[], historico:[], avaliacoes:{}, comentarios:{} });
@@ -747,8 +779,8 @@
         try {
             firebase.initializeApp(firebaseConfig);
             window.firebaseDb=firebase.firestore();
-            // Persistência em memória evita gravar sessão no navegador; pode pedir login após recarga.
-            firebase.auth().setPersistence(firebase.auth.Auth.Persistence.NONE).catch(e=>console.warn("Persistência de sessão indisponível",e));
+            // Mantém a sessão entre recargas; sair encerra o login sem apagar os dados da conta.
+            firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(e=>console.warn("Persistência de sessão indisponível",e));
             firebase.auth().onAuthStateChanged(async user=>{
                 const ticket=++versaoConta; usuarioAtual=user||null; dadosCarregados=false; dadosConta=estadoVazio(); perfilLocal=dadosConta.perfil;
                 document.getElementById("btnGoogleLogin").style.display=user?"none":"inline-flex"; document.getElementById("btnLogout").style.display=user?"inline-flex":"none";
@@ -1368,9 +1400,9 @@
         let salvos = dadosConta.salvos || [];
         if (!salvos.some(v => v.id === videoAtual.id)) {
             salvos.unshift(videoAtual);
-            dadosConta.salvos=salvos; try{await salvarDadosConta(); atualizarInterfacePerfil(); alert("Vídeo salvo na sua Biblioteca PlayTube.");}catch(e){return;}
+            dadosConta.salvos=salvos; try{await salvarDadosConta(); atualizarInterfacePerfil(); alert("Vídeo salvo em Assistir mais tarde.");}catch(e){return;}
         } else {
-            alert("Esse vídeo já está na sua Biblioteca.");
+            alert("Esse vídeo já está em Assistir mais tarde.");
         }
         renderizarBiblioteca();
     }
@@ -1380,9 +1412,132 @@
         dadosConta.historico=[]; try{await salvarDadosConta();renderizarBiblioteca();}catch(e){}
     }
 
+    function atualizarSelecaoSalvos() {
+        const salvos = dadosConta.salvos || [];
+        const idsDisponiveis = new Set(salvos.map(video => String(video.id)));
+        idsSalvosSelecionados = new Set(Array.from(idsSalvosSelecionados).filter(id => idsDisponiveis.has(String(id))));
+
+        const quantidade = idsSalvosSelecionados.size;
+        const status = document.getElementById("statusSelecaoSalvos");
+        const botaoExcluir = document.getElementById("btnExcluirSalvos");
+        const botaoCancelar = document.getElementById("btnCancelarSelecaoSalvos");
+        const botaoLimpar = document.getElementById("btnLimparTudoSalvos");
+        if (status) {
+            status.textContent = quantidade + (quantidade === 1 ? " selecionado" : " selecionados");
+            status.hidden = quantidade === 0;
+        }
+        if (botaoExcluir) botaoExcluir.hidden = quantidade === 0;
+        if (botaoCancelar) botaoCancelar.hidden = quantidade === 0;
+        if (botaoLimpar) botaoLimpar.disabled = salvos.length === 0;
+
+        document.querySelectorAll("#gridSalvos .video-card.assistir-mais-tarde").forEach(card => {
+            const selecionado = idsSalvosSelecionados.has(card.dataset.videoId);
+            card.classList.toggle("salvo-selecionado", selecionado);
+            card.setAttribute("aria-selected", String(selecionado));
+        });
+    }
+
+    function alternarSelecaoSalvo(videoId) {
+        const id = String(videoId);
+        if (idsSalvosSelecionados.has(id)) idsSalvosSelecionados.delete(id);
+        else idsSalvosSelecionados.add(id);
+        atualizarSelecaoSalvos();
+    }
+
+    function selecionarSalvo(videoId) {
+        idsSalvosSelecionados.add(String(videoId));
+        atualizarSelecaoSalvos();
+    }
+
+    function cancelarSelecaoSalvos() {
+        idsSalvosSelecionados.clear();
+        atualizarSelecaoSalvos();
+    }
+
+    function configurarSelecaoAssistirMaisTarde(card, video) {
+        card.classList.add("assistir-mais-tarde");
+        card.dataset.videoId = String(video.id);
+
+        card.addEventListener("pointerdown", event => {
+            if (event.button !== 0 || event.isPrimary === false) return;
+            clearTimeout(card._temporizadorSelecaoSalvos);
+            card._pressaoLongaAtiva = false;
+            card._ignorarClique = false;
+            card._temporizadorSelecaoSalvos = setTimeout(() => {
+                card._temporizadorSelecaoSalvos = null;
+                card._pressaoLongaAtiva = true;
+                selecionarSalvo(video.id);
+            }, 500);
+        });
+
+        const cancelarPressao = event => {
+            clearTimeout(card._temporizadorSelecaoSalvos);
+            card._temporizadorSelecaoSalvos = null;
+            if (card._pressaoLongaAtiva && event.type === "pointerup") {
+                card._ignorarClique = true;
+                setTimeout(() => { card._ignorarClique = false; }, 800);
+            }
+            card._pressaoLongaAtiva = false;
+        };
+        card.addEventListener("pointerup", cancelarPressao);
+        card.addEventListener("pointercancel", cancelarPressao);
+        card.addEventListener("pointerleave", cancelarPressao);
+        card.addEventListener("contextmenu", event => event.preventDefault());
+        card.addEventListener("click", event => {
+            if (card._ignorarClique) {
+                card._ignorarClique = false;
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+            if (idsSalvosSelecionados.size > 0) {
+                event.preventDefault();
+                event.stopPropagation();
+                alternarSelecaoSalvo(video.id);
+            }
+        }, true);
+    }
+
+    async function excluirSelecionadosSalvos() {
+        if (!exigirConta()) return;
+        const ids = new Set(Array.from(idsSalvosSelecionados, String));
+        if (ids.size === 0) return;
+        const quantidade = ids.size;
+        const texto = quantidade === 1
+            ? "Excluir 1 vídeo de Assistir mais tarde?"
+            : "Excluir " + quantidade + " vídeos de Assistir mais tarde?";
+        if (!confirm(texto)) return;
+
+        const contaAtual = dadosConta;
+        const salvosAnteriores = dadosConta.salvos || [];
+        const salvosRestantes = salvosAnteriores.filter(video => !ids.has(String(video.id)));
+        dadosConta.salvos = salvosRestantes;
+        try {
+            await salvarDadosConta();
+            idsSalvosSelecionados.clear();
+            atualizarInterfacePerfil();
+            renderizarBiblioteca();
+        } catch (e) {
+            if (dadosConta === contaAtual && dadosConta.salvos === salvosRestantes) dadosConta.salvos = salvosAnteriores;
+            renderizarBiblioteca();
+        }
+    }
+
     async function limparSalvos() {
-        if(!exigirConta() || !confirm("Limpar seus vídeos salvos?")) return;
-        dadosConta.salvos=[]; try{await salvarDadosConta(); atualizarInterfacePerfil();renderizarBiblioteca();}catch(e){}
+        if (!exigirConta() || !(dadosConta.salvos || []).length || !confirm("Limpar toda a lista Assistir mais tarde? Essa ação não altera o histórico.")) return;
+        const contaAtual = dadosConta;
+        const salvosAnteriores = dadosConta.salvos || [];
+        const salvosRestantes = [];
+        dadosConta.salvos = salvosRestantes;
+        try {
+            await salvarDadosConta();
+            idsSalvosSelecionados.clear();
+            atualizarInterfacePerfil();
+            renderizarBiblioteca();
+        } catch (e) {
+            if (dadosConta === contaAtual && dadosConta.salvos === salvosRestantes) dadosConta.salvos = salvosAnteriores;
+            renderizarBiblioteca();
+        }
     }
 
     function renderizarBiblioteca() {
@@ -1393,10 +1548,14 @@
         const hist = dadosConta.historico || [];
 
         if (salvos.length === 0) {
-            gridSalvos.innerHTML = `<div class="status-aviso">Nenhum vídeo salvo ainda. Clique em "Salvar na Biblioteca" abaixo de qualquer vídeo.</div>`;
+            gridSalvos.innerHTML = `<div class="status-aviso">Nenhum vídeo em Assistir mais tarde. Use "Salvar em Assistir mais tarde" abaixo de qualquer vídeo.</div>`;
         } else {
             gridSalvos.innerHTML = "";
-            salvos.forEach(v => gridSalvos.appendChild(criarCardVideoGrade(v)));
+            salvos.forEach(v => {
+                const card = criarCardVideoGrade(v);
+                configurarSelecaoAssistirMaisTarde(card, v);
+                gridSalvos.appendChild(card);
+            });
         }
 
         if (hist.length === 0) {
@@ -1405,6 +1564,7 @@
             gridHist.innerHTML = "";
             hist.forEach(v => gridHist.appendChild(criarCardVideoGrade(v)));
         }
+        atualizarSelecaoSalvos();
     }
 </script>
 
