@@ -632,7 +632,7 @@
                 <div class="botoes-interacao">
                     <button type="button" class="btn btn-sec" id="btnLike" onclick="avaliarVideo('like')">&#128077; Gostei</button>
                     <button type="button" class="btn btn-sec" id="btnDislike" onclick="avaliarVideo('dislike')">&#128078; Não gostei</button>
-                    <button type="button" class="btn btn-sec" id="btnSalvarBib" onclick="salvarNaBiblioteca()">&#128278; Salvar em Assistir mais tarde</button>
+                    <button type="button" class="btn btn-sec" id="btnSalvarBib" onclick="salvarNaBiblioteca()">&#128278; Salvar</button>
                 </div>
             </div>
 
@@ -1548,7 +1548,7 @@
         const hist = dadosConta.historico || [];
 
         if (salvos.length === 0) {
-            gridSalvos.innerHTML = `<div class="status-aviso">Nenhum vídeo em Assistir mais tarde. Use "Salvar em Assistir mais tarde" abaixo de qualquer vídeo.</div>`;
+            gridSalvos.innerHTML = `<div class="status-aviso">Nenhum vídeo em Assistir mais tarde. Use "Salvar" abaixo de qualquer vídeo.</div>`;
         } else {
             gridSalvos.innerHTML = "";
             salvos.forEach(v => {
