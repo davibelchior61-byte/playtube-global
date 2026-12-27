@@ -760,6 +760,14 @@
             document.getElementById("statusConta").innerText = "Login indisponível: configure firebase-config.js. Player e pesquisa continuam funcionando.";
         } else inicializarFirebase();
         atualizarInterfacePerfil(); renderizarBiblioteca(); renderizarInscricoes(); carregarRecomendacoes(false);
+        const parametrosURL = new URLSearchParams(window.location.search);
+        const videoIdURL = parametrosURL.get("v");
+        const playlistIdURL = parametrosURL.get("list");
+        if (videoIdURL && /^[A-Za-z0-9_-]{11}$/.test(videoIdURL)) {
+            carregarDetalhesETocar(videoIdURL, playlistIdURL);
+        } else if (playlistIdURL) {
+            tocarPlaylistDireta(playlistIdURL);
+        }
     };
 
     function exigirConta() {
@@ -1050,6 +1058,15 @@
         return null;
     }
 
+    function extrairPlaylistDireta(texto) {
+        try {
+            return new URL(texto).searchParams.get("list");
+        } catch (e) {
+            const correspondencia = texto.match(/[?&]list=([^&#\s]+)/);
+            return correspondencia ? decodeURIComponent(correspondencia[1]) : null;
+        }
+    }
+
     async function buscarNoYouTube() {
         const entrada = document.getElementById("campoBusca").value.trim();
         if (!entrada) {
@@ -1058,8 +1075,13 @@
         }
 
         const videoIdDireto = extrairIdDireto(entrada);
+        const playlistIdDireta = extrairPlaylistDireta(entrada);
         if (videoIdDireto) {
-            carregarDetalhesETocar(videoIdDireto);
+            carregarDetalhesETocar(videoIdDireto, playlistIdDireta);
+            return;
+        }
+        if (playlistIdDireta) {
+            tocarPlaylistDireta(playlistIdDireta);
             return;
         }
 
@@ -1268,7 +1290,7 @@
     }
 
     /* ================= PLAYER, LIKE/DISLIKE, COMENTÁRIOS E BIBLIOTECA ================= */
-    async function carregarDetalhesETocar(videoId) {
+    async function carregarDetalhesETocar(videoId, playlistId) {
         try {
             const resp = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${YOUTUBE_API_KEY}`);
             const dados = await resp.json();
@@ -1281,7 +1303,7 @@
                     thumb: thumb,
                     canalId: v.snippet.channelId,
                     canalTitulo: v.snippet.channelTitle
-                });
+                }, playlistId);
                 return;
             }
         } catch (e) {}
@@ -1292,10 +1314,18 @@
             thumb: `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
             canalId: "",
             canalTitulo: "YouTube"
-        });
+        }, playlistId);
     }
 
-    function selecionarVideoParaTocar(videoObj) {
+    function tocarPlaylistDireta(playlistId) {
+        if (!playlistId) return;
+        mudarAba("inicio");
+        const area = document.getElementById("playerArea");
+        area.innerHTML = `<iframe src="https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(playlistId)}&autoplay=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+        document.getElementById("playerDetalhes").style.display = "none";
+    }
+
+    function selecionarVideoParaTocar(videoObj, playlistId) {
         videoAtual = videoObj;
         canalAtualId = videoObj.canalId || "";
         canalAtualTitulo = videoObj.canalTitulo || "Canal";
@@ -1303,7 +1333,9 @@
         mudarAba("inicio");
 
         const area = document.getElementById("playerArea");
-        area.innerHTML = `<iframe src="https://www.youtube.com/embed/${escaparHTML(videoObj.id)}?autoplay=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+        const parametrosPlayer = new URLSearchParams({autoplay: "1"});
+        if (playlistId) parametrosPlayer.set("list", playlistId);
+        area.innerHTML = `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(videoObj.id)}?${parametrosPlayer.toString()}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
 
         document.getElementById("playerDetalhes").style.display = "flex";
         document.getElementById("tituloVideoAtual").innerText = videoObj.titulo;
