@@ -540,6 +540,238 @@
             font-size: 13px;
             color: var(--texto-sec);
         }
+
+        /* ===== Player próprio do PlayTube (substitui só a área do vídeo) ===== */
+        .pt-player {
+            position: absolute;
+            inset: 0;
+            background-color: #000;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .pt-player:fullscreen { border-radius: 0; }
+        .pt-player:-webkit-full-screen { border-radius: 0; width: 100%; height: 100%; }
+        .pt-video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background-color: #000;
+        }
+        .pt-controles {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            background: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 26%, rgba(0,0,0,0) 52%, rgba(0,0,0,0.78) 100%);
+            transition: opacity 0.25s ease;
+        }
+        .pt-player.pt-oculto .pt-controles { opacity: 0; pointer-events: none; }
+        .pt-topo {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            color: #fff;
+            font-size: 12px;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+        }
+        .pt-rotulo-playlist {
+            background-color: rgba(0,0,0,0.55);
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-weight: bold;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 70%;
+        }
+        .pt-btn-centro {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 66px;
+            height: 66px;
+            border-radius: 50%;
+            border: none;
+            background-color: rgba(0,0,0,0.58);
+            color: #fff;
+            font-size: 28px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+        }
+        .pt-btn-centro:active { background-color: rgba(255,87,34,0.85); }
+        .pt-barra {
+            padding: 0 10px 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .pt-trilha {
+            position: relative;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            margin: 0 2px;
+        }
+        .pt-trilha::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background-color: rgba(255,255,255,0.28);
+            border-radius: 2px;
+        }
+        .pt-buffer, .pt-progresso {
+            position: absolute;
+            left: 0;
+            height: 4px;
+            border-radius: 2px;
+            pointer-events: none;
+        }
+        .pt-buffer { background-color: rgba(255,255,255,0.45); width: 0; }
+        .pt-progresso { background-color: #ff5722; width: 0; }
+        .pt-progresso::after {
+            content: "";
+            position: absolute;
+            right: -6px;
+            top: -4px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #ff5722;
+            box-shadow: 0 0 4px rgba(0,0,0,0.6);
+        }
+        .pt-seek {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 24px;
+            margin: 0;
+            opacity: 0;
+            cursor: pointer;
+            background: transparent;
+        }
+        .pt-linha {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            color: #fff;
+            min-height: 38px;
+        }
+        .pt-btn {
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 18px;
+            font-family: Arial, sans-serif;
+            line-height: 1;
+            padding: 6px 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            min-width: 36px;
+            text-align: center;
+        }
+        .pt-btn:active { background-color: rgba(255,255,255,0.18); }
+        .pt-btn.pt-txt { font-size: 13px; font-weight: bold; padding: 6px 9px; }
+        .pt-btn.pt-ativo { color: #ff5722; }
+        .pt-btn.pt-pulso { background-color: rgba(255,87,34,0.85); }
+        .pt-tempo { font-size: 12px; color: #f1f1f1; margin-left: 2px; white-space: nowrap; }
+        .pt-espaco { flex: 1; }
+        .pt-menu {
+            position: absolute;
+            right: 10px;
+            bottom: 52px;
+            z-index: 5;
+            background-color: rgba(18,18,18,0.96);
+            border: 1px solid #444;
+            border-radius: 12px;
+            padding: 6px;
+            display: none;
+            flex-direction: column;
+            min-width: 110px;
+            max-height: 60%;
+            overflow-y: auto;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+        }
+        .pt-menu.aberto { display: flex; }
+        .pt-menu-item {
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 14px;
+            font-family: Arial, sans-serif;
+            text-align: left;
+            padding: 9px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .pt-menu-item:active { background-color: rgba(255,255,255,0.15); }
+        .pt-menu-item.selecionado { color: #ff5722; font-weight: bold; }
+        .pt-menu-titulo { font-size: 11px; color: #aaa; padding: 4px 12px 2px 12px; text-transform: uppercase; }
+        .pt-carregando {
+            position: absolute;
+            inset: 0;
+            z-index: 4;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background-color: rgba(0,0,0,0.55);
+            color: #fff;
+            font-size: 13px;
+            text-align: center;
+            padding: 12px;
+        }
+        .pt-carregando.visivel { display: flex; }
+        .pt-spinner {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 3px solid rgba(255,255,255,0.25);
+            border-top-color: #ff5722;
+            animation: ptGirar 0.9s linear infinite;
+        }
+        @keyframes ptGirar { to { transform: rotate(360deg); } }
+        .pt-erro {
+            position: absolute;
+            inset: 0;
+            z-index: 6;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background-color: #141414;
+            color: #f1f1f1;
+            text-align: center;
+            padding: 18px;
+            font-size: 14px;
+            line-height: 1.45;
+        }
+        .pt-erro.visivel { display: flex; }
+        .pt-erro-icone { font-size: 30px; color: #ff5722; }
+        .pt-erro-txt { max-width: 420px; }
+
     </style>
 </head>
 <body>
@@ -729,6 +961,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
+<script src="./assets/dash.min.js"></script>
+<script src="./assets/pt_player.js"></script>
 <script>
     // Chave da API do YouTube oficial mantida intacta
     const YOUTUBE_API_KEY = "AIzaSyBHKAXYXoQ_Bu1PUAySq9yTTa_m-8n7AGo";
@@ -1320,9 +1554,8 @@
     function tocarPlaylistDireta(playlistId) {
         if (!playlistId) return;
         mudarAba("inicio");
-        const area = document.getElementById("playerArea");
-        area.innerHTML = `<iframe src="https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(playlistId)}&autoplay=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
         document.getElementById("playerDetalhes").style.display = "none";
+        PTPlayer.abrirPlaylist(playlistId);
     }
 
     function selecionarVideoParaTocar(videoObj, playlistId) {
@@ -1332,10 +1565,7 @@
 
         mudarAba("inicio");
 
-        const area = document.getElementById("playerArea");
-        const parametrosPlayer = new URLSearchParams({autoplay: "1"});
-        if (playlistId) parametrosPlayer.set("list", playlistId);
-        area.innerHTML = `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(videoObj.id)}?${parametrosPlayer.toString()}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+        PTPlayer.abrir(videoObj, playlistId);
 
         document.getElementById("playerDetalhes").style.display = "flex";
         document.getElementById("tituloVideoAtual").innerText = videoObj.titulo;
@@ -1598,6 +1828,14 @@
         }
         atualizarSelecaoSalvos();
     }
+    /* ================= PLAYER PRÓPRIO DO PLAYTUBE (HTML5, SEM PLAYER OFICIAL E SEM ANÚNCIOS) =================
+       A área do vídeo deixou de usar o iframe oficial do YouTube. O vídeo é extraído por
+       API pública não oficial (instâncias Piped, que fazem a extração no servidor delas) e
+       tocado num <video> HTML5 com controles próprios: tocar/pausar, barra de progresso,
+       tempo, voltar/avançar 10 s, velocidade e tela cheia. */
+    // O player é servido localmente junto com o dash.js (compatível com GitHub Pages).
+    window.PTPlayer = PTPlayer;
+
 </script>
 
 </body>
