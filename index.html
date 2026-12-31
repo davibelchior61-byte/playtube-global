@@ -961,6 +961,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
+<script src="./account-sync.js"></script>
 <script src="./assets/dash.min.js"></script>
 <script src="./assets/pt_player.js"></script>
 <script>
@@ -987,7 +988,7 @@
 
     // Dados do app são privados por usuário no Firestore; nenhum armazenamento local do navegador é usado.
     const estadoVazio = () => ({ perfil: {nome:"Você",handle:"@voce",avatar:""}, inscricoes:[], salvos:[], historico:[], avaliacoes:{}, comentarios:{} });
-    let dadosConta = estadoVazio(), usuarioAtual = null, dadosCarregados = false, versaoConta = 0, filaSalvar = Promise.resolve();
+    let dadosConta = estadoVazio(), baseDadosConta = estadoVazio(), usuarioAtual = null, dadosCarregados = false, versaoConta = 0, filaSalvar = Promise.resolve(), pararEscutaConta = null;
     let perfilLocal = dadosConta.perfil;
     window.onload = function() {
         if (!window.firebase || !window.firebaseConfigReady) {
@@ -1009,44 +1010,71 @@
         return true;
     }
     function salvarDadosConta() {
-        if (!usuarioAtual || !dadosCarregados || !window.firebaseDb) return Promise.reject(new Error("Conta ainda não está carregada"));
-        const uid=usuarioAtual.uid, v=versaoConta, copia=JSON.parse(JSON.stringify(dadosConta));
-        const operacao=filaSalvar.then(async()=>{ if(!usuarioAtual || usuarioAtual.uid!==uid || !dadosCarregados || v!==versaoConta) throw new Error("A conta mudou antes de salvar; faça a ação novamente."); await firebaseDb.collection("users").doc(uid).set({data:copia,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}); if(usuarioAtual && usuarioAtual.uid===uid) document.getElementById("statusConta").innerText="Alterações salvas na sua conta."; });
-        // A promessa retornada continua rejeitada para quem chamou, mas a cauda usada
-        // pela próxima gravação se recupera e mantém a serialização.
-        filaSalvar=operacao.catch(err=>{ document.getElementById("statusConta").innerText="Falha ao salvar. Seus dados permanecem nesta sessão; tente novamente."; console.error("Falha Firestore",err); });
+        if(!usuarioAtual || !dadosCarregados || !window.firebaseDb) return Promise.reject(new Error("Conta ainda não está carregada"));
+        const uid=usuarioAtual.uid, v=versaoConta;
+        const operacao=filaSalvar.then(async()=>{
+            if(!usuarioAtual || usuarioAtual.uid!==uid || !dadosCarregados || v!==versaoConta) throw new Error("A conta mudou antes de salvar; faça a ação novamente.");
+            // Captura o estado mais recente só quando chega a vez desta gravação: inclui alterações
+            // recebidas de outro aparelho e novas ações locais feitas enquanto a fila esperava.
+            const local=PlayTubeAccountSync.clone(dadosConta), base=PlayTubeAccountSync.clone(baseDadosConta);
+            const ref=firebaseDb.collection("users").doc(uid);
+            let confirmado;
+            await firebaseDb.runTransaction(async tx=>{
+                const snap=await tx.get(ref);
+                if(!usuarioAtual || usuarioAtual.uid!==uid || v!==versaoConta) throw new Error("A conta mudou durante a gravação.");
+                const remoto=snap.exists && snap.data() && snap.data().data || estadoVazio();
+                confirmado=PlayTubeAccountSync.mergeAccount(base,local,remoto);
+                tx.set(ref,{data:confirmado,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+            });
+            if(usuarioAtual && usuarioAtual.uid===uid && v===versaoConta){
+                baseDadosConta=PlayTubeAccountSync.clone(confirmado);
+                // Mantém alterações feitas localmente enquanto a transação estava em trânsito.
+                dadosConta=PlayTubeAccountSync.mergeAccount(local,dadosConta,confirmado);
+                document.getElementById("statusConta").innerText="Alterações salvas na sua conta.";
+            }
+        });
+        filaSalvar=operacao.catch(err=>{ if(usuarioAtual&&usuarioAtual.uid===uid)document.getElementById("statusConta").innerText="Falha ao salvar. Seus dados permanecem nesta sessão; tente novamente."; console.error("Falha Firestore",err); });
         return operacao;
     }
     function inicializarFirebase() {
         try {
-            firebase.initializeApp(firebaseConfig);
+            if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
             window.firebaseDb=firebase.firestore();
-            // Mantém a sessão entre recargas; sair encerra o login sem apagar os dados da conta.
-            firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(e=>console.warn("Persistência de sessão indisponível",e));
+            firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(e=>{console.warn("Persistência de sessão indisponível",e);document.getElementById("statusConta").innerText="Não foi possível persistir a sessão neste navegador.";});
             firebase.auth().onAuthStateChanged(async user=>{
-                const ticket=++versaoConta; usuarioAtual=user||null; dadosCarregados=false; dadosConta=estadoVazio(); perfilLocal=dadosConta.perfil;
+                if(pararEscutaConta){pararEscutaConta();pararEscutaConta=null;}
+                const ticket=++versaoConta; usuarioAtual=user||null; dadosCarregados=false; dadosConta=estadoVazio();baseDadosConta=estadoVazio();perfilLocal=dadosConta.perfil;
                 document.getElementById("btnGoogleLogin").style.display=user?"none":"inline-flex"; document.getElementById("btnLogout").style.display=user?"inline-flex":"none";
                 document.getElementById("statusConta").innerText=user?"Carregando seus dados com segurança...":"Navegação disponível sem login; faça login para sincronizar seus dados.";
                 atualizarInterfacePerfil(); renderizarBiblioteca(); renderizarInscricoes();
                 if(!user){ renderizarInscricoes(); return; }
+                const ref=firebaseDb.collection("users").doc(user.uid);
                 try {
-                    const ref=await firebaseDb.collection("users").doc(user.uid).get();
+                    const snap=await ref.get();
                     if(ticket!==versaoConta || !usuarioAtual || usuarioAtual.uid!==user.uid) return;
-                    const remoto=ref.exists && ref.data() && ref.data().data;
-                    if(remoto && typeof remoto==="object") dadosConta=Object.assign(estadoVazio(),remoto);
-                    perfilLocal=dadosConta.perfil||estadoVazio().perfil; dadosCarregados=true;
+                    const remoto=snap.exists&&snap.data()&&snap.data().data;
+                    dadosConta=remoto&&typeof remoto==="object"?Object.assign(estadoVazio(),remoto):estadoVazio();
+                    baseDadosConta=PlayTubeAccountSync.clone(dadosConta); perfilLocal=dadosConta.perfil||estadoVazio().perfil; dadosCarregados=true;
                     document.getElementById("statusConta").innerText="Dados sincronizados na sua conta PlayTube.";
-                    atualizarInterfacePerfil(); renderizarBiblioteca(); renderizarInscricoes(); if(videoAtual){atualizarBotoesAvaliacao();carregarComentariosVideo(videoAtual.id);}
+                    atualizarInterfacePerfil();renderizarBiblioteca();renderizarInscricoes();if(videoAtual){atualizarBotoesAvaliacao();carregarComentariosVideo(videoAtual.id);}
+                    pararEscutaConta=ref.onSnapshot(s=>{
+                        if(ticket!==versaoConta||!usuarioAtual||usuarioAtual.uid!==user.uid||!dadosCarregados)return;
+                        const daSessao=s.exists&&s.data()&&s.data().data||estadoVazio();
+                        // Snapshot pode chegar enquanto a gravação local ainda está pendente: mescla contra baseline.
+                        dadosConta=PlayTubeAccountSync.mergeAccount(baseDadosConta,dadosConta,daSessao);
+                        baseDadosConta=PlayTubeAccountSync.clone(daSessao);perfilLocal=dadosConta.perfil||estadoVazio().perfil;
+                        atualizarInterfacePerfil();renderizarBiblioteca();renderizarInscricoes();if(videoAtual){atualizarBotoesAvaliacao();carregarComentariosVideo(videoAtual.id);}
+                    },err=>{if(ticket===versaoConta)console.error("Falha na sincronização Firestore",err);});
                 } catch(err){ if(ticket===versaoConta) document.getElementById("statusConta").innerText="Não foi possível carregar seus dados. Nada foi sobrescrito; verifique a conexão/regras e recarregue."; console.error(err); }
             });
         } catch(err){ document.getElementById("statusConta").innerText="Falha ao inicializar Firebase. Player segue disponível."; console.error(err); }
     }
     async function entrarGoogle(){
         if(!window.firebase || !window.firebaseConfigReady){alert("Configure firebase-config.js antes de entrar.");return;}
-        try { const provider=new firebase.auth.GoogleAuthProvider(); await firebase.auth().signInWithPopup(provider); }
+        try { await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL); const provider=new firebase.auth.GoogleAuthProvider(); provider.setCustomParameters({prompt:"select_account"}); await firebase.auth().signInWithPopup(provider); }
         catch(e){ if(e.code==="auth/popup-closed-by-user") return; document.getElementById("statusConta").innerText="Não foi possível entrar: "+(e.message||e.code); }
     }
-    async function sairConta(){ try{ await firebase.auth().signOut(); }catch(e){document.getElementById("statusConta").innerText="Não foi possível sair da conta.";} }
+    async function sairConta(){ try{ ++versaoConta; if(pararEscutaConta){pararEscutaConta();pararEscutaConta=null;} await firebase.auth().signOut(); }catch(e){document.getElementById("statusConta").innerText="Não foi possível sair da conta.";} }
 
     function alternarEditarPerfil() {
         if(!exigirConta()) return;
@@ -1643,7 +1671,8 @@
 
         const locais=dadosConta.comentarios||(dadosConta.comentarios={});
         if (!locais[videoAtual.id]) locais[videoAtual.id] = [];
-        locais[videoAtual.id].unshift({ autor: autorNome, texto: texto, criadoEm: Date.now() });
+        const comentarioId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():`${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        locais[videoAtual.id].unshift({ id: comentarioId, autor: autorNome, texto: texto, criadoEm: Date.now() });
         try{await salvarDadosConta(); input.value=""; carregarComentariosVideo(videoAtual.id);}catch(e){input.value=texto;}
     }
 
