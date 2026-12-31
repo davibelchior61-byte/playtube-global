@@ -1,11 +1,28 @@
 
     /* ================= PLAYER PRÓPRIO DO PLAYTUBE (HTML5, SEM PLAYER OFICIAL E SEM ANÚNCIOS) =================
        A área do vídeo deixou de usar o iframe oficial do YouTube. O vídeo é extraído por
-       API pública não oficial (instâncias Piped, que fazem a extração no servidor delas) e
-       tocado num <video> HTML5 com controles próprios: tocar/pausar, barra de progresso,
-       tempo, voltar/avançar 10 s, velocidade e tela cheia. */
+       APIs públicas não oficiais (Invidious/DASH e, como reserva, Piped) e tocado num
+       <video> HTML5 com controles próprios: tocar/pausar, barra de progresso, tempo,
+       voltar/avançar 10 s, velocidade e tela cheia. */
     const PTPlayer = (function () {
         const INSTANCIAS_PIPED = ["https://api.piped.private.coffee", "https://pipedapi.ducks.party"];
+        /* A instância ChocolateMoo é a que costuma responder com formatos DASH completos.
+           As demais entram como reserva caso a principal fique fora do ar. */
+        const APIS_DASH = [
+            "https://yt.chocolatemoo53.com/api/v1/videos/",
+            "https://inv.nadeko.net/api/v1/videos/",
+            "https://invidious.nerdvpn.de/api/v1/videos/",
+            "https://invidious.tiekoetter.com/api/v1/videos/"
+        ];
+        const HOSTS_COMP = [
+            "yt-comp1.chocolatemoo53.com",
+            "yt-comp2.chocolatemoo53.com",
+            "yt-comp3.chocolatemoo53.com",
+            "yt-comp4.chocolatemoo53.com",
+            "yt-comp5.chocolatemoo53.com",
+            "yt-comp6.chocolatemoo53.com"
+        ];
+        const MAX_TENTATIVAS_DASH = 3;
         const VELOCIDADES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
         const INTERVALO_OCULTAR = 3200;
 
@@ -25,7 +42,15 @@
             raiz: null,
             video: null,
             dash: null,
-            dashBlob: null
+            dashBlob: null,
+            hostAtual: null,
+            hostsRuins: {},
+            tentativasDash: 0,
+            recuperando: false,
+            desejaTocar: true,
+            vigia: null,
+            ultimoProgresso: 0,
+            ultimoTempo: 0
         };
 
         function formatarTempo(segundos) {
@@ -106,15 +131,79 @@
         }
 
         /* ---------- MPEG-DASH (API/proxy não oficial; URLs mantidas fora dos logs) ---------- */
-        const DASH_API = "https://yt.chocolatemoo53.com/api/v1/videos/";
+        function cancelarVigia() {
+            if (st.vigia) { clearInterval(st.vigia); st.vigia = null; }
+        }
         function limparFonteAtual() {
-            if (st.dash) { try { st.dash.reset(); } catch (e) {} st.dash = null; }
+            cancelarVigia();
+            if (st.dash) { const d = st.dash; st.dash = null; try { d.reset(); } catch (e) {} }
             if (st.dashBlob) { try { URL.revokeObjectURL(st.dashBlob); } catch (e) {} st.dashBlob = null; }
             if (st.video) { try { st.video.pause(); st.video.removeAttribute("src"); st.video.load(); } catch (e) {} }
         }
         function urlDaInstancia(url) {
-            try { const u = new URL(url); return u.protocol === "https:" && u.hostname === "yt.chocolatemoo53.com"; }
-            catch (e) { return false; }
+            try {
+                const u = new URL(url);
+                if (u.protocol !== "https:") return false;
+                return /(^|\.)chocolatemoo53\.com$|(^|\.)nadeko\.net$|(^|\.)nerdvpn\.de$|(^|\.)tiekoetter\.com$/i.test(u.hostname);
+            } catch (e) { return false; }
+        }
+        function pausa(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+        async function provarHost(host, urlOriginal) {
+            let u;
+            try { u = new URL(urlOriginal); u.hostname = host; } catch (e) { return false; }
+            const ctl = new AbortController();
+            const limite = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 4000);
+            try {
+                const r = await fetch(u.toString(), {
+                    method: "GET",
+                    headers: { "Range": "bytes=0-1023" },
+                    signal: ctl.signal,
+                    cache: "no-store"
+                });
+                const ct = String(r.headers.get("content-type") || "").toLowerCase();
+                const bom = r.status === 206 && /^(video|audio)\//.test(ct);
+                try { if (r.body && r.body.cancel) r.body.cancel(); } catch (e) {}
+                return bom;
+            } catch (e) { return false; }
+            finally { clearTimeout(limite); }
+        }
+        async function escolherHost(formats) {
+            const primeiro = formats.find(f => f && f.url);
+            if (!primeiro) return null;
+            let u;
+            try { u = new URL(primeiro.url); } catch (e) { return null; }
+            if (!/(^|\.)chocolatemoo53\.com$/i.test(u.hostname)) return u.hostname;
+            let candidatos = HOSTS_COMP.filter(h => !st.hostsRuins[h]);
+            if (!candidatos.length) { st.hostsRuins = {}; candidatos = HOSTS_COMP.slice(); }
+            for (let i = 0; i < candidatos.length; i += 3) {
+                const grupo = candidatos.slice(i, i + 3);
+                const resultados = await Promise.all(grupo.map(host => provarHost(host, primeiro.url)));
+                for (let j = 0; j < grupo.length; j++) {
+                    if (resultados[j]) return grupo[j];
+                    st.hostsRuins[grupo[j]] = true;
+                }
+            }
+            return null;
+        }
+        async function obterInfoDASH(videoId) {
+            let ultimo = null;
+            for (const api of APIS_DASH) {
+                const ctl = new AbortController();
+                const limite = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 9000);
+                try {
+                    const r = await fetch(api + encodeURIComponent(videoId) + "?local=true", { signal: ctl.signal, cache: "no-store" });
+                    if (!r.ok) throw new Error("API DASH indisponível (" + r.status + ").");
+                    const info = await r.json();
+                    if (info && (info.error || info.message)) throw new Error(String(info.error || info.message));
+                    const formatos = Array.isArray(info && info.adaptiveFormats) ? info.adaptiveFormats : [];
+                    if (!formatos.length) throw new Error("Nenhum formato DASH encontrado.");
+                    const host = await escolherHost(formatos);
+                    if (!host) throw new Error("Nenhum servidor de vídeo respondeu.");
+                    return { info, host };
+                } catch (e) { ultimo = e; }
+                finally { clearTimeout(limite); }
+            }
+            throw ultimo || new Error("Nenhuma API DASH respondeu.");
         }
         function criarRepresentacao(f, kind) {
             if (!f || !f.url || !urlDaInstancia(f.url) || !f.index || !f.init) throw new Error("Formato DASH inválido.");
@@ -130,21 +219,27 @@
         }
         async function carregarDash(videoId, token) {
             if (!window.dashjs || !window.MediaSource) throw new Error("DASH indisponível.");
-            const ctl = new AbortController();
-            const timeout = setTimeout(() => ctl.abort(), 12000);
-            let info;
-            try {
-                const r = await fetch(DASH_API + encodeURIComponent(videoId) + "?local=true", {signal: ctl.signal, cache: "no-store"});
-                if (!r.ok) throw new Error("API DASH indisponível.");
-                info = await r.json();
-            } finally { clearTimeout(timeout); }
+            const fonte = await obterInfoDASH(videoId);
             if (token !== st.tokenCarga) return false;
+            const info = fonte.info;
             const formats = Array.isArray(info && info.adaptiveFormats) ? info.adaptiveFormats : [];
+            const host = fonte.host;
+            st.hostAtual = host;
+            const aplicarHost = f => {
+                const copia = Object.assign({}, f);
+                if (host && /(^|\.)chocolatemoo53\.com$/i.test(host)) {
+                    try { const u = new URL(copia.url); u.hostname = host; copia.url = u.toString(); } catch (e) {}
+                }
+                return copia;
+            };
             const pairs = [
+                {video: "134", audio: "140"}, // AVC 360p + AAC: inicia mais rápido
+                {video: "135", audio: "140"}, // AVC 480p + AAC
+                {video: "243", audio: "251"}, // VP9 360p + Opus
                 {video: "136", audio: "140"}, // AVC 720p + AAC
                 {video: "247", audio: "251"}, // VP9 720p + Opus
-                {video: "243", audio: "251"}, // VP9 360p + Opus, se a API não oferecer 720p
-                {video: "134", audio: "140"}  // AVC 360p + AAC, somente se o navegador aceitar
+                {video: "133", audio: "140"}, // AVC 240p + AAC
+                {video: "160", audio: "139"}  // AVC 144p + HE-AAC, último recurso
             ];
             let last = null;
             for (const pair of pairs) {
@@ -153,19 +248,47 @@
                 if (!vf || !af) continue;
                 try {
                     if (token !== st.tokenCarga) return false;
-                    const duration = Number(info.lengthSeconds);
+                    const duration = Number(info.lengthSeconds || info.duration);
                     if (!(duration > 0)) throw new Error("Duração DASH inválida.");
-                    const xml = '<?xml version="1.0"?><MPD xmlns="urn:mpeg:dash:schema:mpd:2011" profiles="urn:mpeg:dash:profile:isoff-on-demand:2011" type="static" mediaPresentationDuration="PT' + duration + 'S" minBufferTime="PT1.5S"><Period duration="PT' + duration + 'S">' + criarRepresentacao(vf, "video") + criarRepresentacao(af, "audio") + '</Period></MPD>';
+                    const xml = '<?xml version="1.0"?><MPD xmlns="urn:mpeg:dash:schema:mpd:2011" profiles="urn:mpeg:dash:profile:isoff-on-demand:2011" type="static" mediaPresentationDuration="PT' + duration + 'S" minBufferTime="PT1.5S"><Period duration="PT' + duration + 'S">' + criarRepresentacao(aplicarHost(vf), "video") + criarRepresentacao(aplicarHost(af), "audio") + '</Period></MPD>';
                     const blob = URL.createObjectURL(new Blob([xml], {type:"application/dash+xml"}));
                     const player = dashjs.MediaPlayer().create();
-                    player.updateSettings({streaming:{abr:{autoSwitchBitrate:{audio:false,video:false}}}});
-                    player.on(dashjs.MediaPlayer.events.ERROR, ev => {
+                    player.updateSettings({
+                        streaming: {
+                            abr: { autoSwitchBitrate: { audio: false, video: false } },
+                            retryAttempts: {
+                                MPD: 3,
+                                InitializationSegment: 8,
+                                IndexSegment: 8,
+                                MediaSegment: 8,
+                                BitstreamSwitchingSegment: 8,
+                                other: 8
+                            },
+                            retryIntervals: {
+                                MPD: 500,
+                                InitializationSegment: 700,
+                                IndexSegment: 700,
+                                MediaSegment: 700,
+                                BitstreamSwitchingSegment: 700,
+                                other: 700
+                            }
+                        }
+                    });
+                    const aoErroDash = () => {
                         if (st.dash !== player) return;
                         // Sem imprimir erros/eventos: algumas bibliotecas incluem URLs assinadas.
-                        if (ev && ev.error && /codec|support/i.test(String(ev.error.message || ""))) { try { player.reset(); } catch (e) {} }
-                    });
+                        recuperarDASH("erro do DASH");
+                    };
+                    player.on(dashjs.MediaPlayer.events.ERROR, aoErroDash);
+                    if (dashjs.MediaPlayer.events.PLAYBACK_ERROR) player.on(dashjs.MediaPlayer.events.PLAYBACK_ERROR, aoErroDash);
                     st.dash = player; st.dashBlob = blob;
-                    player.initialize(st.video, blob, true);
+                    try { player.initialize(st.video, blob, false); }
+                    catch (eIni) {
+                        if (st.dash === player) st.dash = null;
+                        try { URL.revokeObjectURL(blob); } catch (e2) {}
+                        if (st.dashBlob === blob) st.dashBlob = null;
+                        throw eIni;
+                    }
                     st.duracao = duration;
                     return true;
                 } catch (e) { last = e; }
@@ -271,8 +394,16 @@
             st.raiz.addEventListener("touchstart", mostrarControles, { passive: true });
 
             v.addEventListener("click", alternarControles);
-            v.addEventListener("play", () => { atualizarBotaoTocar(); agendarOcultar(); });
-            v.addEventListener("pause", () => { atualizarBotaoTocar(); mostrarControles(true); });
+            v.addEventListener("play", () => {
+                st.ultimoProgresso = v.currentTime || 0;
+                st.ultimoTempo = Date.now();
+                atualizarBotaoTocar(); agendarOcultar();
+            });
+            v.addEventListener("pause", () => {
+                st.ultimoProgresso = v.currentTime || 0;
+                st.ultimoTempo = Date.now();
+                atualizarBotaoTocar(); mostrarControles(true);
+            });
             v.addEventListener("ended", () => {
                 atualizarBotaoTocar();
                 mostrarControles(true);
@@ -284,11 +415,17 @@
             v.addEventListener("progress", atualizarBuffer);
             v.addEventListener("waiting", () => mostrarCarregando("Carregando…"));
             v.addEventListener("canplay", () => { cancelarLimiteCarga(); esconderCarregando(); });
-            v.addEventListener("playing", () => { cancelarLimiteCarga(); esconderCarregando(); atualizarBotaoTocar(); agendarOcultar(); });
+            v.addEventListener("playing", () => {
+                cancelarLimiteCarga(); esconderCarregando();
+                st.ultimoProgresso = v.currentTime || 0; st.ultimoTempo = Date.now();
+                atualizarBotaoTocar(); agendarOcultar();
+            });
             v.addEventListener("error", () => {
                 cancelarLimiteCarga();
                 esconderCarregando();
-                if (st.tokenCarga < 0) return;
+                if (st.tokenCarga < 0 || st.recuperando) return;
+                if (!v.currentSrc && !v.src) return;
+                if (st.dash && st.videoObj) { recuperarDASH("erro de mídia"); return; }
                 mostrarErro("O player não conseguiu tocar este formato de vídeo. Toque em Tentar novamente.");
             });
             document.addEventListener("fullscreenchange", () => {
@@ -301,10 +438,12 @@
             const v = st.video;
             if (!v) return;
             if (v.paused || v.ended) {
+                st.desejaTocar = true;
                 if (v.ended) { try { v.currentTime = 0; } catch (e) {} }
                 const p = v.play();
                 if (p && p.catch) p.catch(() => { atualizarBotaoTocar(); mostrarControles(true); });
             } else {
+                st.desejaTocar = false;
                 v.pause();
             }
             mostrarControles(true);
@@ -380,7 +519,6 @@
             const total = isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
             if (total > 0) {
                 try { v.currentTime = total * (Number(barra.value) / 1000); } catch (e) {}
-                if (v.paused && !v.ended) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
             }
         }
 
@@ -497,32 +635,124 @@
         }
 
         /* ---------- Reprodução ---------- */
+        function aplicarTempoAoPronto(tempo) {
+            if (!(tempo > 0) || !st.video) return;
+            const aplicar = () => {
+                try {
+                    const d = isFinite(st.video.duration) ? st.video.duration : 0;
+                    if (!d || tempo < d - 0.5) st.video.currentTime = tempo;
+                } catch (e) {}
+            };
+            if (st.video.readyState >= 1) aplicar();
+            else st.video.addEventListener("loadedmetadata", aplicar, { once: true });
+        }
+
+        function iniciarVigia(token) {
+            cancelarVigia();
+            st.vigia = setInterval(() => {
+                if (token !== st.tokenCarga || !st.dash || st.recuperando) return;
+                const v = st.video;
+                if (!v) return;
+                if (v.paused || v.ended) { st.ultimoProgresso = v.currentTime || 0; st.ultimoTempo = Date.now(); return; }
+                const t = v.currentTime || 0;
+                if (Math.abs(t - st.ultimoProgresso) > 0.15) {
+                    st.ultimoProgresso = t; st.ultimoTempo = Date.now(); return;
+                }
+                if (Date.now() - st.ultimoTempo > 12000 && v.readyState < 3) recuperarDASH("vídeo travou");
+            }, 2000);
+        }
+
+        async function iniciarDASH(videoId, token, tentativa, tempo) {
+            if (token !== st.tokenCarga) return false;
+            st.tentativasDash = tentativa;
+            try {
+                await carregarDash(videoId, token);
+            } catch (e) {
+                if (token !== st.tokenCarga) return false;
+                if (tentativa + 1 < MAX_TENTATIVAS_DASH) {
+                    if (st.hostAtual) st.hostsRuins[st.hostAtual] = true;
+                    await pausa(600);
+                    return iniciarDASH(videoId, token, tentativa + 1, tempo);
+                }
+                throw e;
+            }
+            if (token !== st.tokenCarga) return false;
+            st.recuperando = false;
+            const v = st.video;
+            aplicarTempoAoPronto(tempo);
+            st.temporizadorCarga = setTimeout(() => {
+                if (token === st.tokenCarga && st.dash && (st.video.readyState < 2 || !st.video.videoWidth)) recuperarDASH("demorou para iniciar");
+            }, 25000);
+            v.playbackRate = st.velocidade; atualizarTempo(); atualizarBotaoTocar();
+            if (st.desejaTocar) {
+                const p = v.play(); if (p && p.catch) p.catch(() => { atualizarBotaoTocar(); mostrarControles(true); });
+            }
+            iniciarVigia(token);
+            return true;
+        }
+
+        async function iniciarFallback(videoObj, token, tempo) {
+            if (token !== st.tokenCarga) return;
+            limparFonteAtual();
+            const info = await extrairStreams(videoObj.id);
+            if (token !== st.tokenCarga) return;
+            st.duracao = info.duracao || 0;
+            el("ptCarregandoTxt").innerText = "Carregando vídeo…";
+            st.video.src = info.url;
+            aplicarTempoAoPronto(tempo);
+            st.temporizadorCarga = setTimeout(() => {
+                if (token === st.tokenCarga && (st.video.readyState < 2 || !st.video.videoWidth)) mostrarErro("O vídeo demorou demais para carregar. Verifique a internet e toque em Tentar novamente.");
+            }, 25000);
+            st.video.playbackRate = st.velocidade; atualizarTempo(); atualizarBotaoTocar();
+            if (st.desejaTocar) {
+                const p = st.video.play(); if (p && p.catch) p.catch(() => { atualizarBotaoTocar(); mostrarControles(true); });
+            }
+        }
+
+        function recuperarDASH(motivo) {
+            if (st.recuperando || !st.dash || !st.videoObj) return;
+            const token = st.tokenCarga;
+            const tempo = st.video && isFinite(st.video.currentTime) ? st.video.currentTime : 0;
+            if (st.hostAtual) st.hostsRuins[st.hostAtual] = true;
+            const proxima = st.tentativasDash + 1;
+            st.recuperando = true;
+            cancelarLimiteCarga();
+            limparFonteAtual();
+            if (proxima >= MAX_TENTATIVAS_DASH) {
+                mostrarCarregando("Tentando outra fonte…");
+                iniciarFallback(st.videoObj, token, tempo).then(() => {
+                    if (token === st.tokenCarga) st.recuperando = false;
+                }).catch(e => {
+                    if (token === st.tokenCarga) { st.recuperando = false; mostrarErro(mensagemDeErro(e && e.message)); }
+                });
+                return;
+            }
+            mostrarCarregando("Reconectando o vídeo…");
+            pausa(500)
+                .then(() => iniciarDASH(st.videoObj.id, token, proxima, tempo))
+                .then(() => { if (token === st.tokenCarga) st.recuperando = false; })
+                .catch(() => {
+                    if (token !== st.tokenCarga) return null;
+                    return iniciarFallback(st.videoObj, token, tempo);
+                })
+                .then(() => { if (token === st.tokenCarga) st.recuperando = false; })
+                .catch(e => {
+                    if (token === st.tokenCarga) { st.recuperando = false; mostrarErro(mensagemDeErro(e && e.message)); }
+                });
+        }
+
         async function iniciarVideo(videoObj) {
             const token = ++st.tokenCarga;
             montarDOM(); fecharMenu(); esconderErro(); mostrarCarregando("Buscando o vídeo…");
             st.duracao = 0; el("ptProgresso").style.width = "0"; el("ptBuffer").style.width = "0"; el("ptSeek").value = "0"; el("ptTempo").innerText = "0:00 / 0:00";
+            st.recuperando = false; st.tentativasDash = 0; st.hostsRuins = {}; st.hostAtual = null; st.desejaTocar = true;
             cancelarLimiteCarga(); limparFonteAtual();
             try {
-                try {
-                    await carregarDash(videoObj.id, token);
-                    if (token !== st.tokenCarga) return;
-                    st.temporizadorCarga = setTimeout(() => { if (token === st.tokenCarga && st.video.readyState < 2) iniciarFallback(); }, 22000);
-                    st.video.playbackRate = st.velocidade; atualizarTempo(); atualizarBotaoTocar();
-                    const p = st.video.play(); if (p && p.catch) p.catch(() => { atualizarBotaoTocar(); mostrarControles(true); });
-                    return;
-                } catch (e) { if (token !== st.tokenCarga) return; }
-                await iniciarFallback();
-            } catch (e) { if (token === st.tokenCarga) mostrarErro(mensagemDeErro(e && e.message)); }
-            async function iniciarFallback() {
+                await iniciarDASH(videoObj.id, token, 0, 0);
+            } catch (e) {
                 if (token !== st.tokenCarga) return;
-                limparFonteAtual();
-                const info = await extrairStreams(videoObj.id);
-                if (token !== st.tokenCarga) return;
-                st.duracao = info.duracao || 0; el("ptCarregandoTxt").innerText = "Carregando vídeo…";
-                st.video.src = info.url;
-                st.temporizadorCarga = setTimeout(() => { if (token === st.tokenCarga && st.video.readyState < 2) mostrarErro("O vídeo demorou demais para carregar. Verifique a internet e toque em Tentar novamente."); }, 22000);
-                st.video.playbackRate = st.velocidade; atualizarTempo(); atualizarBotaoTocar();
-                const p = st.video.play(); if (p && p.catch) p.catch(() => { atualizarBotaoTocar(); mostrarControles(true); });
+                try { await iniciarFallback(videoObj, token, 0); }
+                catch (e2) { if (token === st.tokenCarga) mostrarErro(mensagemDeErro(e2 && e2.message)); }
             }
         }
 
