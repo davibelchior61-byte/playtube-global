@@ -24,7 +24,7 @@
         ];
         const MAX_TENTATIVAS_DASH = 3;
         const VELOCIDADES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-        const INTERVALO_OCULTAR = 3200;
+        const INTERVALO_OCULTAR = 3000;
 
         const st = {
             videoObj: null,
@@ -50,7 +50,8 @@
             desejaTocar: true,
             vigia: null,
             ultimoProgresso: 0,
-            ultimoTempo: 0
+            ultimoTempo: 0,
+            ultimoToque: 0
         };
 
         function formatarTempo(segundos) {
@@ -384,16 +385,17 @@
             el("ptTrilha").onclick = (e) => e.stopPropagation();
             el("ptSeek").addEventListener("input", aoArrastarBarra);
             el("ptSeek").addEventListener("change", aoSoltarBarra);
-            el("ptControles").addEventListener("click", (e) => {
-                if (e.target && (e.target.id === "ptControles" || e.target.id === "ptTopo")) alternarControles();
-            });
             el("ptPlayer").addEventListener("click", (e) => {
-                if (e.target === st.raiz || e.target === st.video) alternarControles();
+                // Browsers dispatchem click sintético após touch; não deve desfazer a
+                // exibição nem duplicar o toggle do toque. Um click mouse continua toggle.
+                if (Date.now() - st.ultimoToque < 800) return;
+                if (e.target === st.raiz || e.target === st.video || e.target.id === "ptControles" || e.target.id === "ptTopo") alternarControles();
             });
             st.raiz.addEventListener("mousemove", mostrarControles);
-            st.raiz.addEventListener("touchstart", mostrarControles, { passive: true });
-
-            v.addEventListener("click", alternarControles);
+            st.raiz.addEventListener("touchstart", () => {
+                st.ultimoToque = Date.now();
+                mostrarControles(true);
+            }, { passive: true });
             v.addEventListener("play", () => {
                 st.ultimoProgresso = v.currentTime || 0;
                 st.ultimoTempo = Date.now();
@@ -542,7 +544,10 @@
             if (!st.raiz) return;
             if (st.menu && st.menu.classList.contains("aberto")) { fecharMenu(); return; }
             if (st.raiz.classList.contains("pt-oculto")) { mostrarControles(true); }
-            else if (st.video && !st.video.paused) { st.raiz.classList.add("pt-oculto"); }
+            else if (st.video && !st.video.paused) {
+                st.raiz.classList.add("pt-oculto");
+                if (st.temporizadorOcultar) { clearTimeout(st.temporizadorOcultar); st.temporizadorOcultar = null; }
+            }
         }
 
         /* ---------- Menus (velocidade) ---------- */
